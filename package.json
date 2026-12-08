@@ -1,0 +1,46 @@
+{
+  "name": "resolute-flow-desktop",
+  "version": "1.0.0",
+  "description": "Aplicativo desktop do Resolute Flow",
+  "main": "main.js",
+  "author": "Resolute Flow",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.base44.resoluteflow",
+    "productName": "Resolute Flow",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Resolute Flow",
+      "artifactName": "ResoluteFlow-Installer.${ext}"
+    }
+  }
+}
