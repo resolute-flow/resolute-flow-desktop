@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -22,3 +25,10 @@ jobs:
           name: ResoluteFlow-Installer
           path: dist/*.exe
           if-no-files-found: error
+      - name: Publica o download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Resolute Flow 1.0.0
+          files: dist/*.exe
+          fail_on_unmatched_files: true
