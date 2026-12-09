@@ -1,6 +1,6 @@
 {
   "name": "resolute-flow-desktop",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Aplicativo desktop do Resolute Flow",
   "main": "main.js",
   "author": "Resolute Flow",
@@ -22,6 +22,7 @@
     },
     "files": [
       "main.js",
+      "preload.js",
       "package.json"
     ],
     "win": {
