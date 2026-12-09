@@ -1,6 +1,6 @@
 {
   "name": "resolute-flow-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aplicativo desktop do Resolute Flow",
   "main": "main.js",
   "author": "Resolute Flow",
@@ -17,13 +17,15 @@
     "appId": "app.base44.resoluteflow",
     "productName": "Resolute Flow",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "build"
     },
     "files": [
       "main.js",
       "package.json"
     ],
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -40,6 +42,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Resolute Flow",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
       "artifactName": "ResoluteFlow-Installer.${ext}"
     }
   }
