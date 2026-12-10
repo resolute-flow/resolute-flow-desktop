@@ -24,12 +24,12 @@ jobs:
         with:
           name: ResoluteFlow
           path: dist/*.exe
-          if-no-files-found: error
+          if-no-files-found: never-fail
       - name: Publica o download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.3
-          name: ResoluteFlow 1.0.3
-          body: "Janela propria do app, com os sites desenhados pelo Chromium (webview nativo), sem iframe."
+          tag_name: v1.0.4
+          name: ResoluteFlow 1.0.4
+          body: "Sites abertos pelo Chromium da propria janela, sem iframe e sem conexao recusada. F5 recarrega so o site da aba, nunca o app."
           files: dist/*.exe
           fail_on_unmatched_files: true

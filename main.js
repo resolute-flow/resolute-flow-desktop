@@ -65,6 +65,12 @@ let win = null;
 let storePath = "";
 let bounds = null;
 
+/* Teclas do navegador vão para a interface, que recarrega só a aba aberta —
+   nunca a janela inteira. Um app não se recarrega como uma página. */
+function sendAction(action) {
+  if (win && !win.isDestroyed()) win.webContents.send("rf:action", action);
+}
+
 function loadBounds() {
   storePath = path.join(app.getPath("userData"), "resoluteflow.json");
   try {
@@ -108,7 +114,11 @@ function createWindow() {
          de verdade, sem cópia e sem proxy */
       webviewTag: true,
       contextIsolation: true,
-      sandbox: true,
+      /* o <webview> não existe em renderer com sandbox no Electron 22: com ele
+         ligado, o site caía no iframe e os sites que recusam incorporação
+         mostravam "conexão recusada". Sem sandbox (e sem Node no renderer) a
+         página roda no Chromium da janela. */
+      sandbox: false,
       nodeIntegration: false,
       spellcheck: true,
     },
@@ -161,10 +171,10 @@ function createWindow() {
       win.webContents.toggleDevTools();
       return;
     }
+    /* F5 / Ctrl+R recarregam o site da aba, não a janela do app */
     if (key === "f5" || (mod && key === "r")) {
       event.preventDefault();
-      if (input.shift) win.webContents.reloadIgnoringCache();
-      else win.webContents.reload();
+      sendAction(input.shift ? "reload-hard" : "reload");
     }
   });
 
@@ -209,7 +219,11 @@ function buildMenu() {
       {
         label: "Navegar",
         submenu: [
-          { label: "Recarregar", accelerator: "CmdOrCtrl+R", click: () => win && win.webContents.reload() },
+          {
+            label: "Recarregar o site",
+            accelerator: "CmdOrCtrl+R",
+            click: () => sendAction("reload"),
+          },
           { label: "Início do ResoluteFlow", click: () => win && win.loadURL(DESKTOP_ENTRY).catch(() => {}) },
           { type: "separator" },
           {
@@ -287,6 +301,17 @@ function openPopup(url) {
 
 app.on("web-contents-created", (_event, contents) => {
   if (contents.getType() === "webview") {
+    /* com o foco dentro do site, F5 e Ctrl+R recarregam só aquele site */
+    contents.on("before-input-event", (event, input) => {
+      const key = String(input.key || "").toLowerCase();
+      const mod = input.control || input.meta;
+      if (key === "f5" || (mod && key === "r")) {
+        event.preventDefault();
+        if (input.shift) contents.reloadIgnoringCache();
+        else contents.reload();
+      }
+    });
+
     /* link com target=_blank dentro de um site: abre outra janela do app */
     contents.setWindowOpenHandler(({ url }) => {
       if (/^https?:/i.test(url)) openPopup(url);
