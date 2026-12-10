@@ -24,7 +24,7 @@ jobs:
         with:
           name: ResoluteFlow
           path: dist/*.exe
-          if-no-files-found: never-fail
+          if-no-files-found: ignore
       - name: Publica o download
         uses: softprops/action-gh-release@v2
         with:
