@@ -1,7 +1,13 @@
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge } = require("electron");
 
-// Ponte usada pela transmissão de tela: lista as janelas e telas abertas.
+/* Marca a janela nativa para a interface: com ela, o ResoluteFlow desenha os
+   sites com o Chromium dentro da própria janela, em vez de tentar incorporar
+   por iframe (que os sites bloqueiam). Nada aqui pode falhar: se a ponte não
+   subir, o site voltaria a usar iframe. */
+const versions = (typeof process !== "undefined" && process.versions) || {};
+
 contextBridge.exposeInMainWorld("rfDesktop", {
-  listSources: () => ipcRenderer.invoke("rf:list-sources"),
-  chooseSource: (id) => ipcRenderer.invoke("rf:choose-source", id),
+  native: true,
+  version: String(versions.electron || ""),
+  chrome: String(versions.chrome || ""),
 });

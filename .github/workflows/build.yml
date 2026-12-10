@@ -18,17 +18,18 @@ jobs:
           node-version: 20
       - name: Instala dependencias
         run: npm install
-      - name: Gera o instalador
-        run: npx electron-builder --win nsis --publish never
+      - name: Gera o app portatil
+        run: npx electron-builder --win --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: ResoluteFlow-Installer
+          name: ResoluteFlow
           path: dist/*.exe
           if-no-files-found: error
       - name: Publica o download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2
-          name: Resolute Flow 1.0.2
+          tag_name: v1.0.3
+          name: ResoluteFlow 1.0.3
+          body: "Janela propria do app, com os sites desenhados pelo Chromium (webview nativo), sem iframe."
           files: dist/*.exe
           fail_on_unmatched_files: true

@@ -1,51 +1,20 @@
 {
-  "name": "resolute-flow-desktop",
-  "version": "1.0.2",
-  "description": "Aplicativo desktop do Resolute Flow",
+  "name": "resoluteflow-desktop",
+  "productName": "ResoluteFlow",
+  "version": "1.0.3",
+  "description": "ResoluteFlow — o navegador com a interface do site, em uma janela própria.",
+  "author": {
+    "name": "ResoluteFlow",
+    "email": "developer@Resolute.flow"
+  },
   "main": "main.js",
-  "author": "Resolute Flow",
-  "license": "UNLICENSED",
+  "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
+    "electron": "^22.3.27",
     "electron-builder": "^25.1.8"
-  },
-  "build": {
-    "appId": "app.base44.resoluteflow",
-    "productName": "Resolute Flow",
-    "directories": {
-      "output": "dist",
-      "buildResources": "build"
-    },
-    "files": [
-      "main.js",
-      "preload.js",
-      "package.json"
-    ],
-    "win": {
-      "icon": "build/icon.ico",
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "Resolute Flow",
-      "installerIcon": "build/icon.ico",
-      "uninstallerIcon": "build/icon.ico",
-      "artifactName": "ResoluteFlow-Installer.${ext}"
-    }
   }
 }

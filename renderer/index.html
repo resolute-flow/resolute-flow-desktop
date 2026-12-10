@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>ResoluteFlow</title>
+    <style>
+      :root {
+        --shell: #05070d;
+        --panel: #0b1119;
+        --hairline: #1b2431;
+        --primary: #1fb6ff;
+        --text: #f2f6fb;
+        --text-2: #9fb0c2;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(58% 42% at 84% -10%, rgba(31, 182, 255, 0.18), transparent 72%),
+          radial-gradient(46% 40% at -6% 104%, rgba(0, 220, 255, 0.09), transparent 72%),
+          var(--shell);
+        color: var(--text);
+        font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .card {
+        width: min(430px, calc(100vw - 40px));
+        padding: 30px 28px 26px;
+        border: 1px solid var(--hairline);
+        border-radius: 18px;
+        background: var(--panel);
+        box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.95);
+        text-align: center;
+      }
+      .mark { color: var(--primary); display: grid; place-items: center; margin-bottom: 14px; }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 17px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+      }
+      p { margin: 0 0 18px; font-size: 13px; line-height: 1.6; color: var(--text-2); }
+      a.btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: var(--primary);
+        color: #04121b;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .hint { display: block; margin-top: 12px; font-size: 11.5px; color: var(--text-2); }
+      b { color: var(--text); font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="mark">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <circle cx="12" cy="12" r="8.2" />
+          <path d="M4.6 9.4c4.4 2.2 9.2 2.2 14.8-.4" />
+          <path d="M15.4 15.9 21 20.4" />
+        </svg>
+      </div>
+      <h1>ResoluteFlow</h1>
+      <p>Não foi possível falar com o site agora. Verifique sua conexão — esta janela volta para o ResoluteFlow sozinha assim que ele responder.</p>
+      <a class="btn" href="https://resoluteflow.base44.app">Tentar de novo</a>
+      <span class="hint">nova tentativa em <b id="s">10</b>s</span>
+    </div>
+    <script>
+      var SITE = "https://resoluteflow.base44.app";
+      var left = 10;
+      var label = document.getElementById("s");
+      setInterval(function () {
+        left -= 1;
+        if (left <= 0) {
+          window.location.replace(SITE);
+          return;
+        }
+        label.textContent = left;
+      }, 1000);
+    </script>
+  </body>
+</html>
