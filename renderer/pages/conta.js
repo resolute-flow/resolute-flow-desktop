@@ -23,9 +23,11 @@
 
     return (
       '<div class="account-card">' +
-      '<span class="avatar lg">' +
-      RF.ui.esc(RF.ui.initials(account.name || account.address || "RF")) +
-      "</span>" +
+      (account.avatar
+        ? '<img class="avatar lg" src="' + RF.ui.esc(account.avatar) + '" alt="Sua foto de perfil">'
+        : '<span class="avatar lg">' +
+          RF.ui.esc(RF.ui.initials(account.name || account.address || "RF")) +
+          "</span>") +
       '<div class="who"><b>' +
       RF.ui.esc(account.name || "Conta ResoluteFlow") +
       "</b>" +
@@ -57,6 +59,11 @@
       '<div class="setting-row"><div class="setting-text"><b>E-mail</b><small>Contato da conta</small></div><span class="note">' +
       RF.ui.esc(account.email || "—") +
       "</span></div>" +
+      (account.bio
+        ? '<div class="setting-row"><div class="setting-text"><b>Biografia</b><small>Sua descrição no perfil</small></div><span class="note">' +
+          RF.ui.esc(account.bio) +
+          "</span></div>"
+        : "") +
       (since
         ? '<div class="setting-row"><div class="setting-text"><b>Conectada em</b><small>Quando o navegador recebeu esta sessão</small></div><span class="note">' +
           RF.ui.esc(since) +

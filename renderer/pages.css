@@ -617,6 +617,10 @@
   font-size: 17px;
   font-weight: 600;
 }
+.account-card img.avatar.lg {
+  object-fit: cover;
+  background: hsl(var(--panel-2));
+}
 .account-card .who {
   min-width: 0;
   flex: 1;

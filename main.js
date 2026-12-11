@@ -296,6 +296,8 @@ function accountState() {
     address: account.account.address || "",
     email: account.account.email || "",
     handle: account.account.handle || "",
+    bio: account.account.bio || "",
+    avatar: account.account.avatar || "",
     since: account.at || 0,
   };
 }
