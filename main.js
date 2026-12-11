@@ -1,41 +1,34 @@
-const { app, BrowserWindow, Menu, shell, dialog } = require("electron");
+const { app, BrowserWindow, BrowserView, Menu, shell, dialog } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 
-/* O app de PC é o próprio site. A janela abre a interface publicada do
-   ResoluteFlow — então trilho, abas, barra de endereço, nova aba, diretório,
-   ferramentas, editor, DevTools e cada detalhe são exatamente os do site, sem
-   cópia nenhuma que possa ficar para trás. */
-const SITE_URL = process.env.RF_SITE_URL || "https://resoluteflow.base44.app";
-/* a janela avisa pela URL que é o app nativo: com isso o site desenha os
-   endereços no <webview> do Chromium, sem iframe nenhum, mesmo que a ponte do
-   preload não esteja disponível */
-const DESKTOP_ENTRY = `${SITE_URL}${SITE_URL.includes("?") ? "&" : "?"}desktop=1`;
-const OFFLINE_PAGE = path.join(__dirname, "renderer", "index.html");
-/* o ícone que acompanha o app: janela, barra de tarefas, dock e menu */
+/* O app de PC é um navegador de verdade. A moldura — abas, barra de endereço,
+   botões — é código próprio guardado dentro do próprio app, e cada página é
+   desenhada por um BrowserView: o Chromium do Electron, um processo de página
+   por aba. Não existe iframe em lugar nenhum, então nenhum site pode recusar
+   a conexão por não aceitar ser incorporado. */
+
+const START_URL = process.env.RF_SITE_URL || "https://resoluteflow.base44.app";
+const CHROME_PAGE = path.join(__dirname, "renderer", "index.html");
+const NEW_TAB_PAGE = path.join(__dirname, "renderer", "newtab.html");
 const APP_ICON =
   [path.join(__dirname, "renderer", "icon.png"), path.join(__dirname, "build", "icon.png")].find((file) =>
     fs.existsSync(file)
   ) || undefined;
 
-/* O app de PC não pode morrer calado: qualquer falha na abertura fica anotada
-   num arquivo e aparece numa janela do Windows, em vez de a janela só sumir. */
+/* O app não pode morrer calado: qualquer falha fica anotada num arquivo e
+   aparece numa janela do Windows, em vez de a janela simplesmente sumir. */
 let logFile = "";
 function logLine(scope, error) {
   try {
-    if (!logFile) {
-      const base = process.env.APPDATA || app.getPath("userData");
-      logFile = path.join(base, "resoluteflow.log");
-    }
+    if (!logFile) logFile = path.join(process.env.APPDATA || app.getPath("userData"), "resoluteflow.log");
     fs.appendFileSync(logFile, `${new Date().toISOString()} ${scope}: ${error?.stack || error}\n`);
   } catch {
     /* sem permissão de escrita: segue sem o registro */
   }
 }
 
-/* primeira linha de toda abertura: se o programa não iniciar, este registro
-   mostra até onde ele chegou */
-logLine("inicio", `electron ${process.versions.electron} • windows ${process.getSystemVersion?.() || process.platform}`);
+logLine("inicio", `electron ${process.versions.electron} • ${process.getSystemVersion?.() || process.platform}`);
 
 function failToOpen(error) {
   logLine("abertura", error);
@@ -58,18 +51,257 @@ const PLATFORM_UA =
 const USER_AGENT = `Mozilla/5.0 (${PLATFORM_UA}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`;
 
 app.setName("ResoluteFlow");
-/* sem isto o Windows agrupa a janela com outro ícone na barra de tarefas */
 app.setAppUserModelId("flow.resolute.browser");
 
 let win = null;
+let tabs = [];
+let activeId = null;
+let chromeHeight = 96;
+let seq = 0;
 let storePath = "";
 let bounds = null;
 
-/* Teclas do navegador vão para a interface, que recarrega só a aba aberta —
-   nunca a janela inteira. Um app não se recarrega como uma página. */
-function sendAction(action) {
-  if (win && !win.isDestroyed()) win.webContents.send("rf:action", action);
+/* ── o que a moldura recebe ─────────────────────────────────────────────── */
+
+function tabById(id) {
+  return tabs.find((tab) => tab.id === id) || null;
 }
+
+function activeTab() {
+  return tabById(activeId) || tabs[0] || null;
+}
+
+function emit() {
+  if (!win || win.isDestroyed()) return;
+  const list = tabs.map((tab) => {
+    let canBack = false;
+    let canForward = false;
+    try {
+      canBack = tab.view.webContents.canGoBack();
+      canForward = tab.view.webContents.canGoForward();
+    } catch {
+      /* página ainda nascendo */
+    }
+    return {
+      id: tab.id,
+      title: tab.title || "Nova aba",
+      url: tab.url || "",
+      favicon: tab.favicon || "",
+      loading: Boolean(tab.loading),
+      canBack,
+      canForward,
+    };
+  });
+  win.webContents.send("rf:state", { tabs: list, activeId, startUrl: START_URL });
+}
+
+function applyBounds() {
+  const tab = activeTab();
+  if (!win || win.isDestroyed() || !tab) return;
+  const [width, height] = win.getContentSize();
+  const top = Math.max(0, Math.round(chromeHeight));
+  tab.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });
+}
+
+/* ── endereços ──────────────────────────────────────────────────────────── */
+
+function resolveInput(raw) {
+  const value = String(raw || "").trim();
+  if (!value) return null;
+  if (/^https?:\/\//i.test(value)) return value;
+  if (/^localhost(:\d+)?(\/|$)/i.test(value) || /^127\.0\.0\.1(:\d+)?(\/|$)/i.test(value)) {
+    return `http://${value}`;
+  }
+  const looksLikeHost = !/\s/.test(value) && /^[^\s/]+\.[a-z]{2,}(:\d+)?([/?#]|$)/i.test(value);
+  if (looksLikeHost) return `https://${value}`;
+  return `https://duckduckgo.com/?q=${encodeURIComponent(value)}`;
+}
+
+/* ── abas ───────────────────────────────────────────────────────────────── */
+
+function goTo(tab, target) {
+  const contents = tab.view.webContents;
+  if (!target || target === "newtab") {
+    tab.url = "";
+    tab.title = "Nova aba";
+    tab.favicon = "";
+    contents.loadFile(NEW_TAB_PAGE).catch((error) => logLine("nova-aba", error));
+    return;
+  }
+  tab.url = target;
+  contents.loadURL(target).catch((error) => logLine("carregar", `${target} ${error}`));
+}
+
+function wireTab(tab) {
+  const contents = tab.view.webContents;
+  contents.setUserAgent(USER_AGENT);
+
+  contents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) openTab(url);
+    return { action: "deny" };
+  });
+
+  contents.on("page-title-updated", (_event, title) => {
+    tab.title = title;
+    emit();
+  });
+  contents.on("page-favicon-updated", (_event, icons) => {
+    tab.favicon = (icons && icons[0]) || "";
+    emit();
+  });
+  contents.on("did-start-loading", () => {
+    tab.loading = true;
+    emit();
+  });
+  contents.on("did-stop-loading", () => {
+    tab.loading = false;
+    try {
+      const current = contents.getURL();
+      tab.url = /^file:/i.test(current) ? "" : current;
+    } catch {
+      /* página fechando */
+    }
+    emit();
+  });
+  contents.on("did-navigate", (_event, url) => {
+    tab.url = /^file:/i.test(url) ? "" : url;
+    emit();
+  });
+  contents.on("did-navigate-in-page", (_event, url) => {
+    tab.url = /^file:/i.test(url) ? "" : url;
+    emit();
+  });
+  contents.on("did-fail-load", (_event, code, description, url, isMainFrame) => {
+    if (!isMainFrame || code === -3) return;
+    logLine("did-fail-load", `${code} ${description} ${url}`);
+  });
+  contents.on("render-process-gone", (_event, details) => {
+    logLine("render-process-gone", details?.reason || "desconhecido");
+    if (win && !win.isDestroyed()) emit();
+  });
+
+  /* teclas do navegador dentro da página: recarregam e movem abas, nunca a
+     janela do app */
+  contents.on("before-input-event", (event, input) => {
+    if (handleKey(event, input)) return;
+  });
+}
+
+function createTab(target, makeActive = true) {
+  const tab = {
+    id: `tab-${++seq}`,
+    title: "Nova aba",
+    url: "",
+    favicon: "",
+    loading: false,
+    view: new BrowserView({
+      webPreferences: {
+        partition: "persist:rf-web",
+        contextIsolation: true,
+        sandbox: true,
+        nodeIntegration: false,
+        spellcheck: true,
+      },
+    }),
+  };
+  wireTab(tab);
+  tabs.push(tab);
+  if (makeActive || !activeId) setActive(tab.id);
+  goTo(tab, target);
+  applyBounds();
+  emit();
+  return tab;
+}
+
+function setActive(id) {
+  const tab = tabById(id);
+  if (!tab || !win || win.isDestroyed()) return;
+  activeId = id;
+  win.setBrowserView(tab.view);
+  applyBounds();
+  emit();
+}
+
+function closeTab(id) {
+  const index = tabs.findIndex((tab) => tab.id === id);
+  if (index === -1 || !win || win.isDestroyed()) return;
+  const [tab] = tabs.splice(index, 1);
+  win.removeBrowserView(tab.view);
+  try {
+    tab.view.webContents.close();
+  } catch {
+    /* já encerrada */
+  }
+
+  if (!tabs.length) {
+    activeId = null;
+    createTab(null);
+    return;
+  }
+  if (activeId === id) setActive(tabs[Math.min(index, tabs.length - 1)].id);
+  else emit();
+}
+
+function openTab(url) {
+  const target = resolveInput(url);
+  if (!target) return;
+  createTab(target);
+  if (win && !win.isDestroyed()) win.webContents.focus();
+}
+
+/* ── teclas ─────────────────────────────────────────────────────────────── */
+
+function handleKey(event, input) {
+  if (input.type !== "keyDown") return false;
+  const key = String(input.key || "").toLowerCase();
+  const mod = input.control || input.meta;
+  const tab = activeTab();
+
+  if (key === "f5" || (mod && key === "r")) {
+    event.preventDefault();
+    if (tab) {
+      if (input.shift) tab.view.webContents.reloadIgnoringCache();
+      else tab.view.webContents.reload();
+    }
+    return true;
+  }
+  if (mod && key === "t") {
+    event.preventDefault();
+    createTab(null);
+    return true;
+  }
+  if (mod && key === "w") {
+    event.preventDefault();
+    if (tab) closeTab(tab.id);
+    return true;
+  }
+  if (mod && key === "l") {
+    event.preventDefault();
+    if (win && !win.isDestroyed()) {
+      win.webContents.focus();
+      win.webContents.send("rf:command", "focus-address");
+    }
+    return true;
+  }
+  if (mod && (key === "=" || key === "+")) {
+    event.preventDefault();
+    if (tab) tab.view.webContents.setZoomLevel(tab.view.webContents.getZoomLevel() + 0.5);
+    return true;
+  }
+  if (mod && key === "-") {
+    event.preventDefault();
+    if (tab) tab.view.webContents.setZoomLevel(tab.view.webContents.getZoomLevel() - 0.5);
+    return true;
+  }
+  if (key === "f12" || (mod && input.shift && key === "i")) {
+    event.preventDefault();
+    if (tab) tab.view.webContents.toggleDevTools();
+    return true;
+  }
+  return false;
+}
+
+/* ── janela ─────────────────────────────────────────────────────────────── */
 
 function loadBounds() {
   storePath = path.join(app.getPath("userData"), "resoluteflow.json");
@@ -82,17 +314,15 @@ function loadBounds() {
 }
 
 function saveBounds() {
-  if (!win) return;
-  const data = { window: { ...win.getBounds(), maximized: win.isMaximized() } };
+  if (!win || win.isDestroyed()) return;
   try {
-    fs.writeFileSync(storePath, JSON.stringify(data));
+    fs.writeFileSync(
+      storePath,
+      JSON.stringify({ window: { ...win.getBounds(), maximized: win.isMaximized() } })
+    );
   } catch {
     /* sem permissão de escrita: segue sem lembrar a janela */
   }
-}
-
-function openExternal(url) {
-  if (/^https?:\/\//i.test(String(url || ""))) shell.openExternal(url);
 }
 
 function createWindow() {
@@ -100,115 +330,57 @@ function createWindow() {
     width: bounds?.width || 1340,
     height: bounds?.height || 860,
     ...(bounds && Number.isFinite(bounds.x) && Number.isFinite(bounds.y) ? { x: bounds.x, y: bounds.y } : {}),
-    minWidth: 840,
-    minHeight: 540,
+    minWidth: 880,
+    minHeight: 560,
     title: "ResoluteFlow",
     icon: APP_ICON,
     backgroundColor: "#05070d",
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
-      partition: "persist:resoluteflow",
       preload: path.join(__dirname, "preload.js"),
-      /* o site roda dentro de um <webview>: é o Chromium desenhando a página
-         de verdade, sem cópia e sem proxy */
-      webviewTag: true,
       contextIsolation: true,
-      /* o <webview> não existe em renderer com sandbox no Electron 22: com ele
-         ligado, o site caía no iframe e os sites que recusam incorporação
-         mostravam "conexão recusada". Sem sandbox (e sem Node no renderer) a
-         página roda no Chromium da janela. */
+      /* a moldura é código nosso, guardado dentro do app: nada de rede, nada
+         de site remoto desenhando o navegador */
       sandbox: false,
       nodeIntegration: false,
-      spellcheck: true,
+      spellcheck: false,
     },
   });
 
   if (bounds?.maximized) win.maximize();
-  win.webContents.setUserAgent(USER_AGENT);
 
-  /* a janela aparece assim que a página pinta; se isso não acontecer em 4s
-     (site lento, driver de vídeo), ela aparece do mesmo jeito, nunca some */
   const showTimer = setTimeout(() => {
     if (win && !win.isDestroyed() && !win.isVisible()) win.show();
-  }, 4000);
+  }, 3000);
   win.once("ready-to-show", () => {
     clearTimeout(showTimer);
     win.show();
   });
 
-  /* cada aba de site é um <webview>: só http(s), sem scripts privilegiados */
-  win.webContents.on("will-attach-webview", (event, webPreferences, params) => {
-    delete webPreferences.preload;
-    webPreferences.nodeIntegration = false;
-    webPreferences.contextIsolation = true;
-    if (!/^https?:/i.test(String(params.src || ""))) event.preventDefault();
-  });
-
-  /* links que pedem janela nova: endereços do site continuam aqui dentro,
-     o resto abre no navegador do sistema */
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith(SITE_URL)) win.loadURL(url).catch(() => {});
-    else openExternal(url);
-    return { action: "deny" };
-  });
-
-  win.webContents.on("will-navigate", (event, url) => {
-    if (/^https?:/i.test(url) && !url.startsWith(SITE_URL) && !url.startsWith("https://resoluteflow.base44.app")) {
-      /* navegação para fora do site: mantém a janela no ResoluteFlow */
-      if (!/base44\.app/i.test(url)) {
-        event.preventDefault();
-        openExternal(url);
-      }
-    }
-  });
-
   win.webContents.on("before-input-event", (event, input) => {
-    const key = String(input.key || "").toLowerCase();
-    const mod = input.control || input.meta;
-    if (key === "f12" || (mod && input.shift && key === "i")) {
-      event.preventDefault();
-      win.webContents.toggleDevTools();
-      return;
-    }
-    /* F5 / Ctrl+R recarregam o site da aba, não a janela do app */
-    if (key === "f5" || (mod && key === "r")) {
-      event.preventDefault();
-      sendAction(input.shift ? "reload-hard" : "reload");
-    }
+    handleKey(event, input);
   });
 
-  /* sem conexão: mostra a página de espera, que volta sozinha para o site */
-  win.webContents.on("did-fail-load", (_event, code, description, url, isMainFrame) => {
-    if (!isMainFrame || code === -3 || /^file:/i.test(String(url || ""))) return;
-    logLine("did-fail-load", `${code} ${description} ${url}`);
-    win.loadFile(OFFLINE_PAGE).catch(() => {});
-  });
+  win.webContents.on("did-finish-load", () => emit());
 
-  /* a página travou ou o processo dela caiu: recarrega em vez de deixar a
-     janela em branco ou fechar */
-  win.webContents.on("render-process-gone", (_event, details) => {
-    logLine("render-process-gone", details?.reason || "desconhecido");
-    if (!win || win.isDestroyed()) return;
-    win.loadURL(DESKTOP_ENTRY).catch(() => win.loadFile(OFFLINE_PAGE).catch(() => {}));
+  win.on("resize", () => {
+    applyBounds();
+    clearTimeout(win._persist);
+    win._persist = setTimeout(saveBounds, 400);
   });
-
-  let timer = null;
-  const persist = () => {
-    clearTimeout(timer);
-    timer = setTimeout(saveBounds, 400);
-  };
-  win.on("resize", persist);
-  win.on("move", persist);
-  win.on("close", () => {
-    clearTimeout(timer);
-    saveBounds();
+  win.on("move", () => {
+    clearTimeout(win._persist);
+    win._persist = setTimeout(saveBounds, 400);
   });
+  win.on("maximize", () => setTimeout(applyBounds, 60));
+  win.on("unmaximize", () => setTimeout(applyBounds, 60));
+  win.on("close", () => saveBounds());
   win.on("closed", () => {
     win = null;
   });
 
-  win.loadURL(DESKTOP_ENTRY).catch(() => win.loadFile(OFFLINE_PAGE).catch(() => {}));
+  win.loadFile(CHROME_PAGE).catch((error) => failToOpen(error));
 }
 
 function buildMenu() {
@@ -219,18 +391,13 @@ function buildMenu() {
       {
         label: "Navegar",
         submenu: [
-          {
-            label: "Recarregar o site",
-            accelerator: "CmdOrCtrl+R",
-            click: () => sendAction("reload"),
-          },
-          { label: "Início do ResoluteFlow", click: () => win && win.loadURL(DESKTOP_ENTRY).catch(() => {}) },
+          { label: "Nova aba", click: () => createTab(null) },
+          { label: "Fechar aba", click: () => activeTab() && closeTab(activeTab().id) },
           { type: "separator" },
-          {
-            label: "Ferramentas do desenvolvedor",
-            accelerator: "F12",
-            click: () => win && win.webContents.toggleDevTools(),
-          },
+          { label: "Recarregar o site", click: () => activeTab()?.view.webContents.reload() },
+          { label: "Início do ResoluteFlow", click: () => openTab(START_URL) },
+          { type: "separator" },
+          { label: "Ferramentas do desenvolvedor", click: () => activeTab()?.view.webContents.toggleDevTools() },
           { type: "separator" },
           isMac ? { role: "close", label: "Fechar" } : { role: "quit", label: "Sair" },
         ],
@@ -247,17 +414,56 @@ function buildMenu() {
           { role: "selectAll", label: "Selecionar tudo" },
         ],
       },
-      {
-        label: "Zoom",
-        submenu: [
-          { role: "zoomIn", label: "Aumentar" },
-          { role: "zoomOut", label: "Diminuir" },
-          { role: "resetZoom", label: "Tamanho normal" },
-        ],
-      },
     ])
   );
 }
+
+/* ── pontes com a moldura ───────────────────────────────────────────────── */
+
+const { ipcMain } = require("electron");
+
+ipcMain.on("rf:ready", () => {
+  if (!tabs.length) {
+    createTab(null);
+    return;
+  }
+  emit();
+});
+ipcMain.on("rf:new-tab", (_event, url) => createTab(url ? resolveInput(url) : null));
+ipcMain.on("rf:close-tab", (_event, id) => closeTab(id));
+ipcMain.on("rf:activate-tab", (_event, id) => setActive(id));
+
+ipcMain.on("rf:go", (_event, input) => {
+  const tab = activeTab();
+  const target = resolveInput(input);
+  if (!tab || !target) return;
+  goTo(tab, target);
+  tab.view.webContents.focus();
+});
+
+ipcMain.on("rf:back", () => {
+  const tab = activeTab();
+  if (tab && tab.view.webContents.canGoBack()) tab.view.webContents.goBack();
+});
+ipcMain.on("rf:forward", () => {
+  const tab = activeTab();
+  if (tab && tab.view.webContents.canGoForward()) tab.view.webContents.goForward();
+});
+ipcMain.on("rf:reload", (_event, hard) => {
+  const tab = activeTab();
+  if (!tab) return;
+  if (hard) tab.view.webContents.reloadIgnoringCache();
+  else tab.view.webContents.reload();
+});
+ipcMain.on("rf:stop", () => activeTab()?.view.webContents.stop());
+ipcMain.on("rf:home", () => openTab(START_URL));
+ipcMain.on("rf:chrome-height", (_event, px) => {
+  const next = Number(px);
+  if (!Number.isFinite(next) || next < 0) return;
+  if (Math.abs(next - chromeHeight) < 1) return;
+  chromeHeight = next;
+  applyBounds();
+});
 
 app.whenReady().then(() => {
   try {
@@ -266,7 +472,6 @@ app.whenReady().then(() => {
     createWindow();
   } catch (error) {
     failToOpen(error);
-    return;
   }
   if (process.platform === "darwin" && app.dock) app.dock.setIcon(APP_ICON);
 
@@ -275,52 +480,11 @@ app.whenReady().then(() => {
   });
 });
 
-/* janela de verdade para um link que pede janela nova dentro de um site */
-function openPopup(url) {
-  const child = new BrowserWindow({
-    width: 1200,
-    height: 820,
-    title: "ResoluteFlow",
-    icon: APP_ICON,
-    backgroundColor: "#05070d",
-    autoHideMenuBar: true,
-    webPreferences: {
-      partition: "persist:resoluteflow",
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-    },
-  });
-  child.webContents.setUserAgent(USER_AGENT);
-  child.webContents.setWindowOpenHandler(({ url: next }) => {
-    if (/^https?:/i.test(next)) openPopup(next);
-    return { action: "deny" };
-  });
-  child.loadURL(url).catch(() => {});
-}
-
 app.on("web-contents-created", (_event, contents) => {
-  if (contents.getType() === "webview") {
-    /* com o foco dentro do site, F5 e Ctrl+R recarregam só aquele site */
-    contents.on("before-input-event", (event, input) => {
-      const key = String(input.key || "").toLowerCase();
-      const mod = input.control || input.meta;
-      if (key === "f5" || (mod && key === "r")) {
-        event.preventDefault();
-        if (input.shift) contents.reloadIgnoringCache();
-        else contents.reload();
-      }
-    });
-
-    /* link com target=_blank dentro de um site: abre outra janela do app */
-    contents.setWindowOpenHandler(({ url }) => {
-      if (/^https?:/i.test(url)) openPopup(url);
-      return { action: "deny" };
-    });
-    return;
-  }
+  /* protocolos fora de http(s) vão para o sistema; nada abre dentro do app */
   contents.setWindowOpenHandler(({ url }) => {
-    openExternal(url);
+    if (/^https?:/i.test(url)) openTab(url);
+    else if (/^[a-z][a-z0-9+.-]*:/i.test(url)) shell.openExternal(url);
     return { action: "deny" };
   });
 });
