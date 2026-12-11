@@ -704,6 +704,16 @@
     event.stopPropagation();
     showMenu();
   });
+  document.getElementById("cmd-btn").addEventListener("click", function (event) {
+    event.stopPropagation();
+    showMenu();
+  });
+  document.getElementById("ghost-btn").addEventListener("click", function () {
+    bridge.newTab("");
+  });
+  document.getElementById("tune-btn").addEventListener("click", function () {
+    bridge.goPage("configuracoes");
+  });
   document.getElementById("fullscreen-btn").addEventListener("click", function () {
     if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
     else document.exitFullscreen().catch(function () {});
@@ -834,6 +844,9 @@
   document.getElementById("close-tab").innerHTML = RF.icon("close", 14);
   document.getElementById("new-tab").innerHTML = RF.icon("plus", 16);
   document.getElementById("library-btn").innerHTML = RF.icon("bookmark", 16);
+  document.getElementById("ghost-btn").innerHTML = RF.icon("ghost", 16);
+  document.getElementById("cmd-btn").innerHTML = RF.icon("command", 16);
+  document.getElementById("tune-btn").innerHTML = RF.icon("tune", 16);
   menuBtn.innerHTML = RF.icon("more", 16);
   document.getElementById("account-caret").innerHTML = RF.icon("chevron", 12);
   railLogout.innerHTML = RF.icon("logout", 14);
