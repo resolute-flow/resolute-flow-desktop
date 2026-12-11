@@ -13,23 +13,35 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: Le a versao do app
+        id: versao
+        shell: bash
+        run: |
+          VERSAO=$(node -p "require('./package.json').version")
+          echo "valor=$VERSAO" >> "$GITHUB_OUTPUT"
+
       - name: Instala dependencias
         run: npm install
+
       - name: Gera o app portatil
         run: npx electron-builder --win --publish never
+
       - uses: actions/upload-artifact@v4
         with:
-          name: ResoluteFlow
+          name: ResoluteFlow-${{ steps.versao.outputs.valor }}
           path: dist/*.exe
           if-no-files-found: ignore
+
       - name: Publica o download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: ResoluteFlow 1.1.0
-          body: "Navegador nativo: moldura propria e cada pagina desenhada pelo Chromium em um processo separado. Sem iframe, sem conexao recusada. F5 recarrega so a pagina."
+          tag_name: v${{ steps.versao.outputs.valor }}
+          name: ResoluteFlow ${{ steps.versao.outputs.valor }}
+          body: "O site inteiro dentro do app: moldura, nova aba, diretorio, ferramentas, historico, favoritos e configuracoes escritos em codigo proprio. Cada site aberto roda em um processo do Chromium."
           files: dist/*.exe
           fail_on_unmatched_files: true
