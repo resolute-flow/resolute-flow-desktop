@@ -1,8 +1,8 @@
 {
   "name": "resoluteflow-desktop",
   "productName": "ResoluteFlow",
-  "version": "1.1.0",
-  "description": "ResoluteFlow — o navegador com a interface do site, em uma janela própria.",
+  "version": "1.2.0",
+  "description": "ResoluteFlow — navegador completo, com toda a interface escrita em código próprio dentro do app.",
   "author": {
     "name": "ResoluteFlow",
     "email": "developer@Resolute.flow"

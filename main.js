@@ -1,20 +1,50 @@
-const { app, BrowserWindow, BrowserView, Menu, shell, dialog } = require("electron");
+const { app, BrowserWindow, BrowserView, Menu, shell, dialog, ipcMain } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 
-/* O app de PC é um navegador de verdade. A moldura — abas, barra de endereço,
-   botões — é código próprio guardado dentro do próprio app, e cada página é
-   desenhada por um BrowserView: o Chromium do Electron, um processo de página
-   por aba. Não existe iframe em lugar nenhum, então nenhum site pode recusar
-   a conexão por não aceitar ser incorporado. */
+/* O app de PC é um navegador de verdade, escrito em código próprio.
+   A moldura (trilho, abas, barra de endereço) e todas as páginas internas —
+   nova aba, diretório, ferramentas, histórico, favoritos, configurações —
+   vivem em renderer/: HTML, CSS e JavaScript puros, guardados dentro do .exe.
+   Só os sites de fora viram BrowserView: o Chromium do Electron desenha cada
+   aba em um processo de página, sem iframe, então nenhum site pode recusar
+   ser aberto. */
 
 const START_URL = process.env.RF_SITE_URL || "https://resoluteflow.base44.app";
 const CHROME_PAGE = path.join(__dirname, "renderer", "index.html");
-const NEW_TAB_PAGE = path.join(__dirname, "renderer", "newtab.html");
 const APP_ICON =
   [path.join(__dirname, "renderer", "icon.png"), path.join(__dirname, "build", "icon.png")].find((file) =>
     fs.existsSync(file)
   ) || undefined;
+
+/* páginas internas: o que pode ser aberto por resoluteflow://<slug> */
+const INTERNAL = {
+  inicio: true,
+  diretorio: true,
+  ferramentas: true,
+  historico: true,
+  favoritos: true,
+  configuracoes: true,
+  sobre: true,
+};
+const INTERNAL_ALIASES = {
+  "nova-aba": "inicio",
+  newtab: "inicio",
+  home: "inicio",
+  inicio: "inicio",
+  diretorio: "diretorio",
+  sites: "diretorio",
+  ferramentas: "ferramentas",
+  tools: "ferramentas",
+  historico: "historico",
+  history: "historico",
+  favoritos: "favoritos",
+  bookmarks: "favoritos",
+  configuracoes: "configuracoes",
+  settings: "configuracoes",
+  sobre: "sobre",
+  about: "sobre",
+};
 
 /* O app não pode morrer calado: qualquer falha fica anotada num arquivo e
    aparece numa janela do Windows, em vez de a janela simplesmente sumir. */
@@ -56,12 +86,18 @@ app.setAppUserModelId("flow.resolute.browser");
 let win = null;
 let tabs = [];
 let activeId = null;
-let chromeHeight = 96;
+let chromeTop = 88;
+let railWidth = 62;
 let seq = 0;
 let storePath = "";
 let bounds = null;
+let attachedView = null;
+let attachedId = null;
 
-/* ── o que a moldura recebe ─────────────────────────────────────────────── */
+/* ── modelo das abas ────────────────────────────────────────────────────────
+   Cada aba guarda uma lista de entradas (página interna ou site) e uma
+   posição. Voltar e avançar andam por essa lista; dentro de um site, quem
+   manda é o histórico do próprio Chromium. */
 
 function tabById(id) {
   return tabs.find((tab) => tab.id === id) || null;
@@ -71,73 +107,129 @@ function activeTab() {
   return tabById(activeId) || tabs[0] || null;
 }
 
+function entryOf(tab) {
+  if (!tab) return null;
+  return tab.entries[tab.pos] || null;
+}
+
+function viewOf(tab) {
+  return tab && tab.view ? tab.view : null;
+}
+
+function contentsOf(tab) {
+  return tab && tab.view ? tab.view.webContents : null;
+}
+
 function emit() {
   if (!win || win.isDestroyed()) return;
   const list = tabs.map((tab) => {
-    let canBack = false;
-    let canForward = false;
-    try {
-      canBack = tab.view.webContents.canGoBack();
-      canForward = tab.view.webContents.canGoForward();
-    } catch {
-      /* página ainda nascendo */
+    const entry = entryOf(tab) || { kind: "internal", page: "inicio" };
+    let canBack = tab.pos > 0;
+    let canForward = tab.pos < tab.entries.length - 1;
+    if (entry.kind === "web" && tab.view) {
+      try {
+        canBack = canBack || tab.view.webContents.canGoBack();
+        canForward = canForward || tab.view.webContents.canGoForward();
+      } catch {
+        /* página ainda nascendo */
+      }
     }
     return {
       id: tab.id,
-      title: tab.title || "Nova aba",
-      url: tab.url || "",
+      kind: entry.kind,
+      page: entry.kind === "internal" ? entry.page : "",
+      title: entry.kind === "web" ? tab.title || "Carregando…" : "",
+      url: entry.kind === "web" ? tab.url || entry.url : "",
       favicon: tab.favicon || "",
       loading: Boolean(tab.loading),
       canBack,
       canForward,
     };
   });
-  win.webContents.send("rf:state", { tabs: list, activeId, startUrl: START_URL });
+  win.webContents.send("rf:state", {
+    tabs: list,
+    activeId,
+    version: app.getVersion(),
+    startUrl: START_URL,
+  });
 }
 
-function applyBounds() {
-  const tab = activeTab();
-  if (!win || win.isDestroyed() || !tab) return;
+function positionView() {
+  if (!win || win.isDestroyed() || !attachedView) return;
   const [width, height] = win.getContentSize();
-  const top = Math.max(0, Math.round(chromeHeight));
-  tab.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });
+  const left = Math.max(0, Math.round(railWidth));
+  const top = Math.max(0, Math.round(chromeTop));
+  attachedView.setBounds({
+    x: left,
+    y: top,
+    width: Math.max(0, width - left),
+    height: Math.max(0, height - top),
+  });
+}
+
+function detachView() {
+  if (!win || win.isDestroyed() || !attachedView) {
+    attachedView = null;
+    attachedId = null;
+    return;
+  }
+  try {
+    win.removeBrowserView(attachedView);
+  } catch {
+    /* já fora da janela */
+  }
+  attachedView = null;
+  attachedId = null;
+}
+
+function attachView(tab) {
+  if (!win || win.isDestroyed()) return;
+  if (!tab || !tab.view) {
+    detachView();
+    return;
+  }
+  if (attachedId === tab.id && attachedView === tab.view) {
+    positionView();
+    return;
+  }
+  detachView();
+  win.addBrowserView(tab.view);
+  attachedView = tab.view;
+  attachedId = tab.id;
+  positionView();
 }
 
 /* ── endereços ──────────────────────────────────────────────────────────── */
 
+function internalKey(value) {
+  const match = /^(?:resoluteflow|rf):\/\/(.*)$/i.exec(String(value || "").trim());
+  if (!match) return "";
+  const slug = match[1].replace(/\/+$/, "").split(/[/?#]/)[0].toLowerCase();
+  return INTERNAL_ALIASES[slug] || "";
+}
+
 function resolveInput(raw) {
   const value = String(raw || "").trim();
   if (!value) return null;
-  if (/^https?:\/\//i.test(value)) return value;
+  if (internalKey(value)) return { kind: "internal", page: internalKey(value) };
+  if (/^https?:\/\//i.test(value)) return { kind: "web", url: value };
   if (/^localhost(:\d+)?(\/|$)/i.test(value) || /^127\.0\.0\.1(:\d+)?(\/|$)/i.test(value)) {
-    return `http://${value}`;
+    return { kind: "web", url: `http://${value}` };
   }
   const looksLikeHost = !/\s/.test(value) && /^[^\s/]+\.[a-z]{2,}(:\d+)?([/?#]|$)/i.test(value);
-  if (looksLikeHost) return `https://${value}`;
-  return `https://duckduckgo.com/?q=${encodeURIComponent(value)}`;
+  if (looksLikeHost) return { kind: "web", url: `https://${value}` };
+  return { kind: "web", url: `https://duckduckgo.com/?q=${encodeURIComponent(value)}` };
 }
 
 /* ── abas ───────────────────────────────────────────────────────────────── */
-
-function goTo(tab, target) {
-  const contents = tab.view.webContents;
-  if (!target || target === "newtab") {
-    tab.url = "";
-    tab.title = "Nova aba";
-    tab.favicon = "";
-    contents.loadFile(NEW_TAB_PAGE).catch((error) => logLine("nova-aba", error));
-    return;
-  }
-  tab.url = target;
-  contents.loadURL(target).catch((error) => logLine("carregar", `${target} ${error}`));
-}
 
 function wireTab(tab) {
   const contents = tab.view.webContents;
   contents.setUserAgent(USER_AGENT);
 
   contents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/i.test(url)) openTab(url);
+    if (/^https?:/i.test(url)) createTab({ kind: "web", url });
+    else if (/^[a-z][a-z0-9+.-]*:/i.test(url)) shell.openExternal(url);
     return { action: "deny" };
   });
 
@@ -157,18 +249,24 @@ function wireTab(tab) {
     tab.loading = false;
     try {
       const current = contents.getURL();
-      tab.url = /^file:/i.test(current) ? "" : current;
+      if (/^https?:/i.test(current)) tab.url = current;
     } catch {
       /* página fechando */
     }
     emit();
   });
   contents.on("did-navigate", (_event, url) => {
-    tab.url = /^file:/i.test(url) ? "" : url;
+    if (!/^https?:/i.test(url)) return;
+    tab.url = url;
+    const entry = entryOf(tab);
+    if (entry && entry.kind === "web") entry.url = url;
     emit();
   });
   contents.on("did-navigate-in-page", (_event, url) => {
-    tab.url = /^file:/i.test(url) ? "" : url;
+    if (!/^https?:/i.test(url)) return;
+    tab.url = url;
+    const entry = entryOf(tab);
+    if (entry && entry.kind === "web") entry.url = url;
     emit();
   });
   contents.on("did-fail-load", (_event, code, description, url, isMainFrame) => {
@@ -183,32 +281,83 @@ function wireTab(tab) {
   /* teclas do navegador dentro da página: recarregam e movem abas, nunca a
      janela do app */
   contents.on("before-input-event", (event, input) => {
-    if (handleKey(event, input)) return;
+    handleKey(event, input);
   });
 }
 
-function createTab(target, makeActive = true) {
+function ensureView(tab) {
+  if (tab.view) return tab.view;
+  tab.view = new BrowserView({
+    webPreferences: {
+      partition: "persist:rf-web",
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: true,
+    },
+  });
+  wireTab(tab);
+  return tab.view;
+}
+
+function applyEntry(tab, options) {
+  const entry = entryOf(tab);
+  if (!entry) return;
+  if (entry.kind === "internal") {
+    tab.loading = false;
+    tab.favicon = "";
+    detachView();
+    emit();
+    return;
+  }
+
+  ensureView(tab);
+  if (tab.id === activeId) attachView(tab);
+
+  const contents = tab.view.webContents;
+  let current = "";
+  try {
+    current = contents.getURL();
+  } catch {
+    current = "";
+  }
+  if (!options?.reuse || current !== entry.url) {
+    tab.url = entry.url;
+    tab.title = tab.title && current === entry.url ? tab.title : "Carregando…";
+    contents.loadURL(entry.url).catch((error) => logLine("carregar", `${entry.url} ${error}`));
+  }
+  emit();
+}
+
+function pushEntry(tab, entry) {
+  tab.entries = tab.entries.slice(0, tab.pos + 1);
+  tab.entries.push(entry);
+  tab.pos = tab.entries.length - 1;
+  if (entry.kind === "web") {
+    tab.url = entry.url;
+    tab.title = "Carregando…";
+    tab.favicon = "";
+  }
+  applyEntry(tab);
+}
+
+function createTab(entry, makeActive = true) {
   const tab = {
     id: `tab-${++seq}`,
-    title: "Nova aba",
+    title: "",
     url: "",
     favicon: "",
     loading: false,
-    view: new BrowserView({
-      webPreferences: {
-        partition: "persist:rf-web",
-        contextIsolation: true,
-        sandbox: true,
-        nodeIntegration: false,
-        spellcheck: true,
-      },
-    }),
+    entries: [],
+    pos: -1,
+    view: null,
   };
-  wireTab(tab);
   tabs.push(tab);
+  const start = entry || { kind: "internal", page: "inicio" };
+  tab.entries = [start];
+  tab.pos = 0;
   if (makeActive || !activeId) setActive(tab.id);
-  goTo(tab, target);
-  applyBounds();
+  applyEntry(tab);
   emit();
   return tab;
 }
@@ -216,19 +365,10 @@ function createTab(target, makeActive = true) {
 function setActive(id) {
   const tab = tabById(id);
   if (!tab || !win || win.isDestroyed()) return;
-  /* a página anterior sai da janela antes da próxima entrar: sem isso ela
-     continuaria desenhada por cima da aba escolhida */
-  const previous = tabById(activeId);
-  if (previous && previous.id !== tab.id) {
-    try {
-      win.removeBrowserView(previous.view);
-    } catch {
-      /* já fora da janela */
-    }
-  }
   activeId = id;
-  win.setBrowserView(tab.view);
-  applyBounds();
+  const entry = entryOf(tab);
+  if (entry && entry.kind === "web" && tab.view) attachView(tab);
+  else detachView();
   emit();
 }
 
@@ -236,11 +376,13 @@ function closeTab(id) {
   const index = tabs.findIndex((tab) => tab.id === id);
   if (index === -1 || !win || win.isDestroyed()) return;
   const [tab] = tabs.splice(index, 1);
-  win.removeBrowserView(tab.view);
-  try {
-    tab.view.webContents.close();
-  } catch {
-    /* já encerrada */
+  if (attachedId === tab.id) detachView();
+  if (tab.view) {
+    try {
+      tab.view.webContents.close();
+    } catch {
+      /* já encerrada */
+    }
   }
 
   if (!tabs.length) {
@@ -252,27 +394,50 @@ function closeTab(id) {
   else emit();
 }
 
-function openTab(url) {
-  const target = resolveInput(url);
-  if (!target) return;
-  createTab(target);
+function navigateActive(entry) {
+  const tab = activeTab();
+  if (!tab || !entry) return;
+  pushEntry(tab, entry);
   if (win && !win.isDestroyed()) win.webContents.focus();
 }
 
+function goPage(key) {
+  if (!INTERNAL[key]) return;
+  const tab = activeTab();
+  if (!tab) return;
+  const entry = entryOf(tab);
+  if (entry && entry.kind === "internal" && entry.page === key) {
+    emit();
+    return;
+  }
+  pushEntry(tab, { kind: "internal", page: key });
+}
+
 /* ── teclas ─────────────────────────────────────────────────────────────── */
+
+function reloadActive(hard) {
+  const tab = activeTab();
+  if (!tab) return;
+  const entry = entryOf(tab);
+  if (entry && entry.kind === "web") {
+    if (hard) tab.view.webContents.reloadIgnoringCache();
+    else tab.view.webContents.reload();
+    return;
+  }
+  if (win && !win.isDestroyed()) win.webContents.send("rf:command", "reload-page");
+}
 
 function handleKey(event, input) {
   if (input.type !== "keyDown") return false;
   const key = String(input.key || "").toLowerCase();
   const mod = input.control || input.meta;
   const tab = activeTab();
+  const entry = tab ? entryOf(tab) : null;
+  const isWeb = entry && entry.kind === "web";
 
   if (key === "f5" || (mod && key === "r")) {
     event.preventDefault();
-    if (tab) {
-      if (input.shift) tab.view.webContents.reloadIgnoringCache();
-      else tab.view.webContents.reload();
-    }
+    reloadActive(Boolean(input.shift));
     return true;
   }
   if (mod && key === "t") {
@@ -295,17 +460,23 @@ function handleKey(event, input) {
   }
   if (mod && (key === "=" || key === "+")) {
     event.preventDefault();
-    if (tab) tab.view.webContents.setZoomLevel(tab.view.webContents.getZoomLevel() + 0.5);
+    if (isWeb) tab.view.webContents.setZoomLevel(tab.view.webContents.getZoomLevel() + 0.5);
     return true;
   }
   if (mod && key === "-") {
     event.preventDefault();
-    if (tab) tab.view.webContents.setZoomLevel(tab.view.webContents.getZoomLevel() - 0.5);
+    if (isWeb) tab.view.webContents.setZoomLevel(tab.view.webContents.getZoomLevel() - 0.5);
+    return true;
+  }
+  if (key === "escape" && isWeb) {
+    event.preventDefault();
+    tab.view.webContents.stop();
     return true;
   }
   if (key === "f12" || (mod && input.shift && key === "i")) {
     event.preventDefault();
-    if (tab) tab.view.webContents.toggleDevTools();
+    if (isWeb) tab.view.webContents.toggleDevTools();
+    else if (win && !win.isDestroyed()) win.webContents.toggleDevTools();
     return true;
   }
   return false;
@@ -375,7 +546,7 @@ function createWindow() {
   win.webContents.on("did-finish-load", () => emit());
 
   win.on("resize", () => {
-    applyBounds();
+    positionView();
     clearTimeout(win._persist);
     win._persist = setTimeout(saveBounds, 400);
   });
@@ -383,11 +554,13 @@ function createWindow() {
     clearTimeout(win._persist);
     win._persist = setTimeout(saveBounds, 400);
   });
-  win.on("maximize", () => setTimeout(applyBounds, 60));
-  win.on("unmaximize", () => setTimeout(applyBounds, 60));
+  win.on("maximize", () => setTimeout(positionView, 60));
+  win.on("unmaximize", () => setTimeout(positionView, 60));
   win.on("close", () => saveBounds());
   win.on("closed", () => {
     win = null;
+    attachedView = null;
+    attachedId = null;
   });
 
   win.loadFile(CHROME_PAGE).catch((error) => failToOpen(error));
@@ -401,13 +574,28 @@ function buildMenu() {
       {
         label: "Navegar",
         submenu: [
-          { label: "Nova aba", click: () => createTab(null) },
-          { label: "Fechar aba", click: () => activeTab() && closeTab(activeTab().id) },
+          { label: "Nova aba  ·  Ctrl+T", click: () => createTab(null) },
+          { label: "Fechar aba  ·  Ctrl+W", click: () => activeTab() && closeTab(activeTab().id) },
           { type: "separator" },
-          { label: "Recarregar o site", click: () => activeTab()?.view.webContents.reload() },
-          { label: "Início do ResoluteFlow", click: () => openTab(START_URL) },
+          { label: "Nova aba", click: () => goPage("inicio") },
+          { label: "Diretório", click: () => goPage("diretorio") },
+          { label: "Ferramentas", click: () => goPage("ferramentas") },
+          { label: "Histórico", click: () => goPage("historico") },
+          { label: "Favoritos", click: () => goPage("favoritos") },
+          { label: "Configurações", click: () => goPage("configuracoes") },
           { type: "separator" },
-          { label: "Ferramentas do desenvolvedor", click: () => activeTab()?.view.webContents.toggleDevTools() },
+          { label: "Abrir o site do ResoluteFlow", click: () => navigateActive({ kind: "web", url: START_URL }) },
+          { label: "Baixar o App", click: () => shell.openExternal("https://github.com/resolute-flow/resolute-flow-desktop/releases/latest") },
+          { type: "separator" },
+          {
+            label: "Ferramentas do desenvolvedor",
+            click: () => {
+              const tab = activeTab();
+              const entry = tab ? entryOf(tab) : null;
+              if (entry && entry.kind === "web" && tab.view) tab.view.webContents.toggleDevTools();
+              else if (win && !win.isDestroyed()) win.webContents.toggleDevTools();
+            },
+          },
           { type: "separator" },
           isMac ? { role: "close", label: "Fechar" } : { role: "quit", label: "Sair" },
         ],
@@ -430,8 +618,6 @@ function buildMenu() {
 
 /* ── pontes com a moldura ───────────────────────────────────────────────── */
 
-const { ipcMain } = require("electron");
-
 ipcMain.on("rf:ready", () => {
   if (!tabs.length) {
     createTab(null);
@@ -439,40 +625,82 @@ ipcMain.on("rf:ready", () => {
   }
   emit();
 });
-ipcMain.on("rf:new-tab", (_event, url) => createTab(url ? resolveInput(url) : null));
+ipcMain.on("rf:new-tab", (_event, url) => {
+  const entry = url ? resolveInput(url) : null;
+  createTab(entry);
+});
 ipcMain.on("rf:close-tab", (_event, id) => closeTab(id));
 ipcMain.on("rf:activate-tab", (_event, id) => setActive(id));
 
-ipcMain.on("rf:go", (_event, input) => {
-  const tab = activeTab();
-  const target = resolveInput(input);
-  if (!tab || !target) return;
-  goTo(tab, target);
-  tab.view.webContents.focus();
-});
+ipcMain.on("rf:go", (_event, input) => navigateActive(resolveInput(input)));
+ipcMain.on("rf:go-page", (_event, key) => goPage(String(key || "")));
 
 ipcMain.on("rf:back", () => {
   const tab = activeTab();
-  if (tab && tab.view.webContents.canGoBack()) tab.view.webContents.goBack();
+  if (!tab) return;
+  const entry = entryOf(tab);
+  if (entry && entry.kind === "web" && tab.view && tab.view.webContents.canGoBack()) {
+    tab.view.webContents.goBack();
+    return;
+  }
+  if (tab.pos > 0) {
+    tab.pos -= 1;
+    applyEntry(tab, { reuse: true });
+  }
 });
 ipcMain.on("rf:forward", () => {
   const tab = activeTab();
-  if (tab && tab.view.webContents.canGoForward()) tab.view.webContents.goForward();
-});
-ipcMain.on("rf:reload", (_event, hard) => {
-  const tab = activeTab();
   if (!tab) return;
-  if (hard) tab.view.webContents.reloadIgnoringCache();
-  else tab.view.webContents.reload();
+  const entry = entryOf(tab);
+  if (entry && entry.kind === "web" && tab.view && tab.view.webContents.canGoForward()) {
+    tab.view.webContents.goForward();
+    return;
+  }
+  if (tab.pos < tab.entries.length - 1) {
+    tab.pos += 1;
+    applyEntry(tab, { reuse: true });
+  }
 });
-ipcMain.on("rf:stop", () => activeTab()?.view.webContents.stop());
-ipcMain.on("rf:home", () => openTab(START_URL));
-ipcMain.on("rf:chrome-height", (_event, px) => {
-  const next = Number(px);
-  if (!Number.isFinite(next) || next < 0) return;
-  if (Math.abs(next - chromeHeight) < 1) return;
-  chromeHeight = next;
-  applyBounds();
+ipcMain.on("rf:reload", (_event, hard) => reloadActive(Boolean(hard)));
+ipcMain.on("rf:stop", () => {
+  const tab = activeTab();
+  const entry = tab ? entryOf(tab) : null;
+  if (entry && entry.kind === "web" && tab.view) tab.view.webContents.stop();
+});
+ipcMain.on("rf:home", () => goPage("inicio"));
+/* enquanto o menu ou as sugestões estão abertos, a página sai da janela: o
+   BrowserView é desenhado por cima de tudo, então o painel ficaria escondido */
+ipcMain.on("rf:overlay", (_event, active) => {
+  if (active) {
+    detachView();
+    return;
+  }
+  const tab = activeTab();
+  const entry = tab ? entryOf(tab) : null;
+  if (entry && entry.kind === "web" && tab.view) attachView(tab);
+});
+ipcMain.on("rf:devtools", () => {
+  const tab = activeTab();
+  const entry = tab ? entryOf(tab) : null;
+  if (entry && entry.kind === "web" && tab.view) tab.view.webContents.toggleDevTools();
+  else if (win && !win.isDestroyed()) win.webContents.toggleDevTools();
+});
+ipcMain.on("rf:open-external", (_event, url) => {
+  if (/^https?:\/\//i.test(String(url || ""))) shell.openExternal(String(url));
+});
+ipcMain.on("rf:metrics", (_event, metrics) => {
+  const top = Number(metrics?.top);
+  const left = Number(metrics?.left);
+  let changed = false;
+  if (Number.isFinite(top) && top >= 0 && Math.abs(top - chromeTop) >= 1) {
+    chromeTop = top;
+    changed = true;
+  }
+  if (Number.isFinite(left) && left >= 0 && Math.abs(left - railWidth) >= 1) {
+    railWidth = left;
+    changed = true;
+  }
+  if (changed) positionView();
 });
 
 app.whenReady().then(() => {
@@ -493,7 +721,7 @@ app.whenReady().then(() => {
 app.on("web-contents-created", (_event, contents) => {
   /* protocolos fora de http(s) vão para o sistema; nada abre dentro do app */
   contents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/i.test(url)) openTab(url);
+    if (/^https?:/i.test(url)) createTab({ kind: "web", url });
     else if (/^[a-z][a-z0-9+.-]*:/i.test(url)) shell.openExternal(url);
     return { action: "deny" };
   });

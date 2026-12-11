@@ -7,59 +7,101 @@
       content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'"
     />
     <title>ResoluteFlow</title>
-    <link rel="stylesheet" href="chrome.css" />
+    <link rel="stylesheet" href="shell.css" />
   </head>
   <body>
-    <div id="chrome" class="chrome">
-      <div class="tabs-row">
-        <div id="tabs" class="tabs" role="tablist" aria-label="Abas"></div>
-        <button id="new-tab" class="icon-btn plus" title="Nova aba (Ctrl+T)" aria-label="Nova aba">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    <div class="app">
+      <!-- trilho: as páginas do próprio navegador -->
+      <aside class="rail" id="rail" aria-label="Navegação do ResoluteFlow">
+        <button class="rail-mark" data-page="inicio" title="ResoluteFlow" aria-label="Início">
+          <span id="rail-mark"></span>
         </button>
-        <div class="brand" aria-hidden="true">
-          <span class="brand-dot"></span>
-          <span class="brand-name">ResoluteFlow</span>
+
+        <nav class="rail-nav">
+          <button class="rail-btn" data-page="inicio" data-icon="home" title="Nova aba" aria-label="Nova aba"></button>
+          <button class="rail-btn" data-page="diretorio" data-icon="grid" title="Diretório de sites" aria-label="Diretório"></button>
+          <button class="rail-btn" data-page="ferramentas" data-icon="tools" title="Ferramentas" aria-label="Ferramentas"></button>
+          <button class="rail-btn" data-page="historico" data-icon="clock" title="Histórico" aria-label="Histórico"></button>
+          <button class="rail-btn" data-page="favoritos" data-icon="star" title="Favoritos" aria-label="Favoritos"></button>
+        </nav>
+
+        <div class="rail-foot">
+          <button class="rail-btn" data-page="configuracoes" data-icon="settings" title="Configurações" aria-label="Configurações"></button>
+          <button class="rail-btn" data-page="sobre" data-icon="info" title="Sobre o ResoluteFlow" aria-label="Sobre"></button>
         </div>
-      </div>
+      </aside>
 
-      <div class="toolbar">
-        <button id="back" class="icon-btn" title="Voltar" aria-label="Voltar">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
-        </button>
-        <button id="forward" class="icon-btn" title="Avançar" aria-label="Avançar">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-        </button>
-        <button id="reload" class="icon-btn" data-loading="0" title="Recarregar (F5)" aria-label="Recarregar">
-          <svg class="i-reload" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 12a8 8 0 1 1-2.6-5.9" />
-            <path d="M20 4v5h-5" />
-          </svg>
-          <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
-        </button>
+      <div class="stage">
+        <header class="chrome" id="chrome">
+          <div class="tabs-row">
+            <div class="tabs" id="tabs" role="tablist" aria-label="Abas"></div>
+            <button id="new-tab" class="icon-btn plus" title="Nova aba (Ctrl+T)" aria-label="Nova aba">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+            <div class="tabs-tail" aria-hidden="true">
+              <span class="tail-dot"></span>
+              <span class="tail-name">ResoluteFlow</span>
+            </div>
+          </div>
 
-        <form id="address-form" class="address" autocomplete="off">
-          <svg class="address-mark" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="m16 16 4 4" />
-          </svg>
-          <input
-            id="address"
-            type="text"
-            spellcheck="false"
-            autocomplete="off"
-            placeholder="Pesquise ou digite um endereço"
-            aria-label="Endereço"
-          />
-        </form>
+          <div class="toolbar">
+            <button id="back" class="icon-btn" title="Voltar" aria-label="Voltar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
+            </button>
+            <button id="forward" class="icon-btn" title="Avançar" aria-label="Avançar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </button>
+            <button id="reload" class="icon-btn" data-loading="0" title="Recarregar (F5)" aria-label="Recarregar">
+              <svg class="i-reload" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 12a8 8 0 1 1-2.6-5.9" />
+                <path d="M20 4v5h-5" />
+              </svg>
+              <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+            </button>
 
-        <button id="home" class="icon-btn" title="Início do ResoluteFlow" aria-label="Início">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 11.5 12 5l8 6.5" />
-            <path d="M6.5 10.5V19h11v-8.5" />
-          </svg>
-        </button>
+            <form id="address-form" class="address" autocomplete="off">
+              <span class="address-mark" id="address-mark"></span>
+              <input
+                id="address"
+                type="text"
+                spellcheck="false"
+                autocomplete="off"
+                placeholder="Pesquise ou digite um endereço"
+                aria-label="Endereço"
+              />
+              <button id="star" class="star-btn" type="button" title="Guardar nos favoritos" aria-label="Favorito"></button>
+            </form>
+
+            <button id="home" class="icon-btn" title="Nova aba" aria-label="Nova aba">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 11.5 12 5l8 6.5" />
+                <path d="M6.5 10.5V19h11v-8.5" />
+              </svg>
+            </button>
+
+            <button id="menu-btn" class="icon-btn" title="Menu do ResoluteFlow" aria-label="Menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="5.5" r="1.3" />
+                <circle cx="12" cy="12" r="1.3" />
+                <circle cx="12" cy="18.5" r="1.3" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <main class="page" id="page" aria-live="polite"></main>
+
+        <div class="suggest" id="suggest" hidden></div>
+        <div class="menu" id="menu" hidden></div>
+        <div class="toast" id="toast" hidden></div>
       </div>
     </div>
-    <script src="chrome.js"></script>
+
+    <script src="catalog.js"></script>
+    <script src="icons.js"></script>
+    <script src="store.js"></script>
+    <script src="tools.js"></script>
+    <script src="pages.js"></script>
+    <script src="app.js"></script>
   </body>
 </html>
