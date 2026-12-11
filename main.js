@@ -216,6 +216,16 @@ function createTab(target, makeActive = true) {
 function setActive(id) {
   const tab = tabById(id);
   if (!tab || !win || win.isDestroyed()) return;
+  /* a página anterior sai da janela antes da próxima entrar: sem isso ela
+     continuaria desenhada por cima da aba escolhida */
+  const previous = tabById(activeId);
+  if (previous && previous.id !== tab.id) {
+    try {
+      win.removeBrowserView(previous.view);
+    } catch {
+      /* já fora da janela */
+    }
+  }
   activeId = id;
   win.setBrowserView(tab.view);
   applyBounds();
