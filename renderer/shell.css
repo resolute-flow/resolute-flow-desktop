@@ -880,6 +880,41 @@ a {
   color: hsl(var(--text-3));
 }
 
+/* a ferramenta de busca mora na própria barra de endereço */
+.engine-btn {
+  display: inline-flex;
+  height: 24px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--hairline));
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--text-2));
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+.engine-btn:hover {
+  border-color: hsl(var(--primary) / 0.45);
+  background: hsl(var(--primary) / 0.1);
+  color: hsl(var(--foreground));
+}
+.engine-btn > span:first-child {
+  display: grid;
+  place-items: center;
+  color: hsl(var(--primary));
+}
+.engine-btn > span:last-child {
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .address input {
   min-width: 0;
   flex: 1;

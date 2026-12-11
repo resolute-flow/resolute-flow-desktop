@@ -279,7 +279,8 @@ function resolveInput(raw) {
   }
   const looksLikeHost = !/\s/.test(value) && /^[^\s/]+\.[a-z]{2,}(:\d+)?([/?#]|$)/i.test(value);
   if (looksLikeHost) return { kind: "web", url: `https://${value}` };
-  return { kind: "web", url: `https://duckduckgo.com/?q=${encodeURIComponent(value)}` };
+  /* o que não é endereço é pesquisa: ela abre a busca própria do navegador */
+  return { kind: "web", url: `${SITE}/?q=${encodeURIComponent(value)}&fonte=resolute` };
 }
 
 /* ── conta do site ────────────────────────────────────────────────────────

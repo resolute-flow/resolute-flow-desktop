@@ -8,7 +8,7 @@
   var state = {
     tabs: [],
     activeId: null,
-    version: "1.5.2",
+    version: "1.5.6",
     chrome: "",
     account: { connected: false },
     downloads: [],
@@ -38,6 +38,9 @@
   var forwardBtn = document.getElementById("forward");
   var reloadBtn = document.getElementById("reload");
   var menuBtn = document.getElementById("menu-btn");
+  var engineBtn = document.getElementById("engine-btn");
+  var engineLabel = document.getElementById("engine-label");
+  var engineGlyph = document.getElementById("engine-glyph");
   var accountBtn = document.getElementById("account-btn");
   var accountAvatar = document.getElementById("account-avatar");
   var railAvatar = document.getElementById("rail-avatar");
@@ -80,6 +83,15 @@
     var current = RF.store.settings();
     document.documentElement.setAttribute("data-accent", current.accent || "azul");
     RF.fx.apply();
+    syncEngine();
+  }
+
+  /* a ferramenta de busca aparece na própria barra de endereço */
+  function syncEngine() {
+    var engine = RF.store.engine();
+    if (engineLabel) engineLabel.textContent = engine.label;
+    if (engineGlyph) engineGlyph.innerHTML = RF.icon("search", 12);
+    if (engineBtn) engineBtn.title = "Ferramenta de busca · " + engine.label;
   }
 
   function toast(message) {
@@ -141,6 +153,9 @@
     focusAddress: focusAddress,
     openMenu: function () {
       showMenu();
+    },
+    openEngine: function () {
+      showEngineMenu();
     },
     rerender: function () {
       renderPage(true);
@@ -541,6 +556,7 @@
     var tab = activeTab();
     var items = [
       { action: "newtab", icon: "plus", label: "Nova aba", key: "Ctrl T" },
+      { action: "engine", icon: "search", label: "Ferramenta de busca", key: RF.store.engine().label },
       { action: "diretorio", icon: "compass", label: "Diretório de sites" },
       { action: "ferramentas", icon: "wrench", label: "Ferramentas" },
       { action: "historico", icon: "history", label: "Histórico" },
@@ -618,7 +634,50 @@
 
     menuEl.querySelectorAll("[data-action]").forEach(function (button) {
       button.addEventListener("click", function () {
-        runMenuAction(button.getAttribute("data-action"));
+        var action = button.getAttribute("data-action");
+        hideMenu();
+        /* o seletor de ferramenta abre no mesmo painel, preso à barra */
+        if (action === "engine") showEngineMenu();
+        else runMenuAction(action);
+      });
+    });
+  }
+
+  /* o seletor de ferramentas de busca, preso ao botão da barra de endereço */
+  function showEngineMenu() {
+    if (!menuEl.hidden) {
+      hideMenu();
+      return;
+    }
+
+    var active = RF.store.engine().id;
+    menuEl.innerHTML =
+      '<div class="menu-head">Ferramenta de busca</div>' +
+      RF.store.ENGINES.map(function (item) {
+        var selected = item.id === active;
+        return (
+          '<button class="menu-item" data-engine="' + item.id + '">' +
+          (selected ? RF.icon("check", 15) : RF.icon("search", 15)) +
+          "<span>" + RF.ui.esc(item.label) + (item.id === "resolute" ? " · motor próprio" : "") + "</span>" +
+          (selected ? "<kbd>ativo</kbd>" : "") +
+          "</button>"
+        );
+      }).join("");
+
+    var rect = engineBtn.getBoundingClientRect();
+    var stage = frameEl.getBoundingClientRect();
+    menuEl.style.top = Math.round(rect.bottom - stage.top + 8) + "px";
+    menuEl.style.left = Math.round(rect.left - stage.left) + "px";
+    menuEl.style.right = "auto";
+    menuEl.hidden = false;
+    if (bridge.overlay) bridge.overlay(true);
+
+    menuEl.querySelectorAll("[data-engine]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var id = button.getAttribute("data-engine");
+        RF.store.saveSettings({ engine: id });
+        syncEngine();
+        RF.sfx("toggle");
         hideMenu();
       });
     });
@@ -728,6 +787,11 @@
     event.stopPropagation();
     showMenu();
   });
+  engineBtn.addEventListener("click", function (event) {
+    event.stopPropagation();
+    event.preventDefault();
+    showEngineMenu();
+  });
   railLogout.addEventListener("click", function () {
     var account = state.account || {};
     if (account.connected) bridge.accountLogout();
@@ -770,7 +834,12 @@
   });
 
   document.addEventListener("click", function (event) {
-    if (!menuEl.hidden && !menuEl.contains(event.target) && !event.target.closest("#menu-btn, #palette-btn")) hideMenu();
+    if (
+      !menuEl.hidden &&
+      !menuEl.contains(event.target) &&
+      !event.target.closest("#menu-btn, #palette-btn, #engine-btn")
+    )
+      hideMenu();
 
     var external = event.target.closest("[data-external]");
     if (external) {

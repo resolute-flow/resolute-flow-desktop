@@ -6,7 +6,6 @@ files:
   - main.js
   - preload.js
   - renderer/**
-  - build/icon.png
 
 directories:
   output: dist

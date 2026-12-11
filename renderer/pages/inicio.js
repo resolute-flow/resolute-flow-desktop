@@ -156,6 +156,9 @@
         '<div class="quick" id="home-quick" hidden></div>' +
 
         '<div class="pills">' +
+        '<button class="pill" data-engine>' + RF.icon("search", 12) + " buscar com " +
+        RF.ui.esc(RF.store.engine().label) +
+        "</button>" +
         '<button class="pill" data-command>' + RF.icon("command", 12) + " comandos</button>" +
         '<button class="pill" data-account>' + RF.icon("at", 12) + " " +
         RF.ui.esc(account.address || "sua-conta@Resolute.flow") +
@@ -203,6 +206,14 @@
         var value = input.value.trim();
         if (value) ctx.go(value);
       });
+
+      /* a ferramenta de busca fica à vista na própria página inicial */
+      var enginePill = root.querySelector("[data-engine]");
+      if (enginePill) {
+        enginePill.addEventListener("click", function () {
+          if (ctx.openEngine) ctx.openEngine();
+        });
+      }
 
       input.addEventListener("input", function () {
         var answer = RF.calc.answer(input.value);

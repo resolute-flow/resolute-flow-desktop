@@ -44,16 +44,24 @@ RF.store = (function () {
     }
   }
 
-  var DEFAULTS = { engine: "duckduckgo", accent: "azul", fx: true, favicons: true };
+  var DEFAULTS = { engine: "resolute", accent: "azul", fx: true, favicons: true };
 
+  /* As mesmas ferramentas do site: a pesquisa do app abre a busca própria do
+     ResoluteFlow com a ferramenta escolhida — nada de mandar o assunto para
+     fora do navegador. */
   var ENGINES = [
-    { id: "duckduckgo", label: "DuckDuckGo", url: "https://duckduckgo.com/?q=" },
-    { id: "google", label: "Google", url: "https://www.google.com/search?q=" },
-    { id: "bing", label: "Bing", url: "https://www.bing.com/search?q=" },
-    { id: "brave", label: "Brave Search", url: "https://search.brave.com/search?q=" },
-    { id: "startpage", label: "Startpage", url: "https://www.startpage.com/sp/search?query=" },
-    { id: "ecosia", label: "Ecosia", url: "https://www.ecosia.org/search?q=" },
-    { id: "wikipedia", label: "Wikipédia", url: "https://pt.wikipedia.org/w/index.php?search=" },
+    { id: "resolute", label: "Resolute" },
+    { id: "bing", label: "Bing" },
+    { id: "duckduckgo", label: "DuckDuckGo" },
+    { id: "seznam", label: "Seznam" },
+    { id: "bingnews", label: "Bing Notícias" },
+    { id: "wikipedia", label: "Wikipédia" },
+    { id: "livros", label: "Open Library" },
+    { id: "lugares", label: "OpenStreetMap" },
+    { id: "stackoverflow", label: "Stack Overflow" },
+    { id: "github", label: "GitHub" },
+    { id: "npm", label: "npm" },
+    { id: "hackernews", label: "Hacker News" },
   ];
 
   var ACCENTS = [
@@ -82,7 +90,13 @@ RF.store = (function () {
   }
 
   function searchUrl(query) {
-    return engine().url + encodeURIComponent(String(query || ""));
+    return (
+      RF.SITE +
+      "/?q=" +
+      encodeURIComponent(String(query || "")) +
+      "&fonte=" +
+      encodeURIComponent(engine().id)
+    );
   }
 
   /* ── histórico ──────────────────────────────────────────────────────── */
