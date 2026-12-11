@@ -1,27 +1,70 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-/* Marca a janela nativa para a interface: com ela, o ResoluteFlow desenha os
-   sites com o Chromium dentro da própria janela, em vez de tentar incorporar
-   por iframe (que os sites bloqueiam). Nada aqui pode falhar: se a ponte não
-   subir, o site voltaria a usar iframe. */
+/* A moldura do app fala com o processo principal por esta ponte. Só estas
+   funções existem: nada de Node, nada de acesso amplo à janela. */
 const versions = (typeof process !== "undefined" && process.versions) || {};
 
-contextBridge.exposeInMainWorld("rfDesktop", {
+contextBridge.exposeInMainWorld("rf", {
   native: true,
   version: String(versions.electron || ""),
   chrome: String(versions.chrome || ""),
 
-  /* Teclas do app (F5, Ctrl+R, atalhos do menu) chegam aqui e a interface
-     recarrega só a aba aberta — a janela nunca recarrega como uma página. */
-  onAction(callback) {
-    const handler = (_event, action) => {
+  /* estado das abas, enviado a cada mudança */
+  onState(callback) {
+    const handler = (_event, state) => {
       try {
-        callback(action);
+        callback(state);
       } catch {
-        /* a interface ainda não montou: a tecla simplesmente não faz nada */
+        /* a moldura ainda não montou */
       }
     };
-    ipcRenderer.on("rf:action", handler);
-    return () => ipcRenderer.removeListener("rf:action", handler);
+    ipcRenderer.on("rf:state", handler);
+    return () => ipcRenderer.removeListener("rf:state", handler);
+  },
+
+  onCommand(callback) {
+    const handler = (_event, command) => {
+      try {
+        callback(command);
+      } catch {
+        /* idem */
+      }
+    };
+    ipcRenderer.on("rf:command", handler);
+    return () => ipcRenderer.removeListener("rf:command", handler);
+  },
+
+  ready() {
+    ipcRenderer.send("rf:ready");
+  },
+  chromeHeight(px) {
+    ipcRenderer.send("rf:chrome-height", px);
+  },
+  newTab(url) {
+    ipcRenderer.send("rf:new-tab", url || "");
+  },
+  closeTab(id) {
+    ipcRenderer.send("rf:close-tab", id);
+  },
+  activateTab(id) {
+    ipcRenderer.send("rf:activate-tab", id);
+  },
+  go(input) {
+    ipcRenderer.send("rf:go", String(input || ""));
+  },
+  back() {
+    ipcRenderer.send("rf:back");
+  },
+  forward() {
+    ipcRenderer.send("rf:forward");
+  },
+  reload(hard) {
+    ipcRenderer.send("rf:reload", Boolean(hard));
+  },
+  stop() {
+    ipcRenderer.send("rf:stop");
+  },
+  home() {
+    ipcRenderer.send("rf:home");
   },
 });
