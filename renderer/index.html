@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-accent="azul" data-fx="on">
   <head>
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'"
+      content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'"
     />
     <title>ResoluteFlow</title>
     <link rel="stylesheet" href="shell.css" />
   </head>
   <body>
     <div class="app">
-      <!-- trilho: as páginas do próprio navegador -->
+      <!-- trilho: tudo o que é do navegador, não do site -->
       <aside class="rail" id="rail" aria-label="Navegação do ResoluteFlow">
         <button class="rail-mark" data-page="inicio" title="ResoluteFlow" aria-label="Início">
           <span id="rail-mark"></span>
@@ -21,11 +21,18 @@
           <button class="rail-btn" data-page="inicio" data-icon="home" title="Nova aba" aria-label="Nova aba"></button>
           <button class="rail-btn" data-page="diretorio" data-icon="grid" title="Diretório de sites" aria-label="Diretório"></button>
           <button class="rail-btn" data-page="ferramentas" data-icon="tools" title="Ferramentas" aria-label="Ferramentas"></button>
+          <span class="rail-sep"></span>
           <button class="rail-btn" data-page="historico" data-icon="clock" title="Histórico" aria-label="Histórico"></button>
           <button class="rail-btn" data-page="favoritos" data-icon="star" title="Favoritos" aria-label="Favoritos"></button>
+          <button class="rail-btn" data-page="downloads" data-icon="download" title="Downloads" aria-label="Downloads">
+            <span class="rail-badge" id="dl-badge" hidden></span>
+          </button>
         </nav>
 
         <div class="rail-foot">
+          <button class="rail-account" id="rail-account" data-page="conta" title="Sua conta" aria-label="Sua conta">
+            <span id="rail-avatar"></span>
+          </button>
           <button class="rail-btn" data-page="configuracoes" data-icon="settings" title="Configurações" aria-label="Configurações"></button>
           <button class="rail-btn" data-page="sobre" data-icon="info" title="Sobre o ResoluteFlow" aria-label="Sobre"></button>
         </div>
@@ -35,7 +42,7 @@
         <header class="chrome" id="chrome">
           <div class="tabs-row">
             <div class="tabs" id="tabs" role="tablist" aria-label="Abas"></div>
-            <button id="new-tab" class="icon-btn plus" title="Nova aba (Ctrl+T)" aria-label="Nova aba">
+            <button id="new-tab" class="ibtn plus" title="Nova aba (Ctrl+T)" aria-label="Nova aba">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             </button>
             <div class="tabs-tail" aria-hidden="true">
@@ -45,13 +52,13 @@
           </div>
 
           <div class="toolbar">
-            <button id="back" class="icon-btn" title="Voltar" aria-label="Voltar">
+            <button id="back" class="ibtn" title="Voltar" aria-label="Voltar">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
             </button>
-            <button id="forward" class="icon-btn" title="Avançar" aria-label="Avançar">
+            <button id="forward" class="ibtn" title="Avançar" aria-label="Avançar">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
             </button>
-            <button id="reload" class="icon-btn" data-loading="0" title="Recarregar (F5)" aria-label="Recarregar">
+            <button id="reload" class="ibtn" data-loading="0" title="Recarregar (F5)" aria-label="Recarregar">
               <svg class="i-reload" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M20 12a8 8 0 1 1-2.6-5.9" />
                 <path d="M20 4v5h-5" />
@@ -72,14 +79,16 @@
               <button id="star" class="star-btn" type="button" title="Guardar nos favoritos" aria-label="Favorito"></button>
             </form>
 
-            <button id="home" class="icon-btn" title="Nova aba" aria-label="Nova aba">
+            <button id="home" class="ibtn" title="Nova aba" aria-label="Nova aba">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 11.5 12 5l8 6.5" />
                 <path d="M6.5 10.5V19h11v-8.5" />
               </svg>
             </button>
 
-            <button id="menu-btn" class="icon-btn" title="Menu do ResoluteFlow" aria-label="Menu">
+            <button id="account-btn" class="ibtn account-btn" title="Sua conta" aria-label="Sua conta"></button>
+
+            <button id="menu-btn" class="ibtn" title="Menu do ResoluteFlow" aria-label="Menu">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="5.5" r="1.3" />
                 <circle cx="12" cy="12" r="1.3" />
@@ -99,9 +108,16 @@
 
     <script src="catalog.js"></script>
     <script src="icons.js"></script>
+    <script src="ui.js"></script>
     <script src="store.js"></script>
     <script src="tools.js"></script>
-    <script src="pages.js"></script>
+    <script src="pages/inicio.js"></script>
+    <script src="pages/diretorio.js"></script>
+    <script src="pages/ferramentas.js"></script>
+    <script src="pages/biblioteca.js"></script>
+    <script src="pages/conta.js"></script>
+    <script src="pages/ajustes.js"></script>
+    <script src="pages/registro.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

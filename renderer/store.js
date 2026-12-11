@@ -1,16 +1,19 @@
-/* O que o navegador guarda no próprio PC: histórico, favoritos e preferências.
-   Tudo em localStorage, nada sai da máquina. */
+/* O que o navegador guarda no próprio PC — histórico, favoritos e preferências.
+   Fica tudo em localStorage: nada sai da máquina. A conta, essa sim, é do site
+   (o token vive no processo principal, nunca aqui). */
 window.RF = window.RF || {};
 
+RF.SITE = "https://resoluteflow.base44.app";
+RF.DOMAIN = "resoluteflow.base44.app";
+RF.PERFIL = RF.SITE + "/perfil";
 RF.RELEASE = "https://github.com/resolute-flow/resolute-flow-desktop/releases/latest";
 RF.RELEASE_EXE = RF.RELEASE + "/download/ResoluteFlow.exe";
-RF.SITE = "https://resoluteflow.base44.app";
+RF.AUTHORIZE = RF.SITE + "/id/autorizar?domain=" + RF.DOMAIN + "&state=desktop";
 
 RF.store = (function () {
-  var HISTORY = "rf.history";
-  var FAVORITES = "rf.favorites";
-  var SETTINGS = "rf.settings";
-  var LIMIT = 400;
+  var KEYS = { history: "rf.history", favorites: "rf.favorites", settings: "rf.settings" };
+  var HISTORY_LIMIT = 600;
+  var FAVORITES_LIMIT = 240;
 
   function read(key, fallback) {
     try {
@@ -31,7 +34,7 @@ RF.store = (function () {
     }
   }
 
-  var DEFAULTS = { engine: "duckduckgo", accent: "azul", fx: true, favicon: true };
+  var DEFAULTS = { engine: "duckduckgo", accent: "azul", fx: true, favicons: true };
 
   var ENGINES = [
     { id: "duckduckgo", label: "DuckDuckGo", url: "https://duckduckgo.com/?q=" },
@@ -43,14 +46,22 @@ RF.store = (function () {
     { id: "wikipedia", label: "Wikipédia", url: "https://pt.wikipedia.org/w/index.php?search=" },
   ];
 
+  var ACCENTS = [
+    { id: "azul", label: "Azul" },
+    { id: "ciano", label: "Ciano" },
+    { id: "violeta", label: "Violeta" },
+    { id: "lima", label: "Lima" },
+    { id: "ambar", label: "Âmbar" },
+    { id: "carmim", label: "Carmim" },
+  ];
+
   function settings() {
-    var saved = read(SETTINGS, {});
-    return Object.assign({}, DEFAULTS, saved || {});
+    return Object.assign({}, DEFAULTS, read(KEYS.settings, {}) || {});
   }
 
   function saveSettings(patch) {
     var next = Object.assign(settings(), patch || {});
-    write(SETTINGS, next);
+    write(KEYS.settings, next);
     return next;
   }
 
@@ -64,28 +75,31 @@ RF.store = (function () {
     return engine().url + encodeURIComponent(String(query || ""));
   }
 
+  /* ── histórico ──────────────────────────────────────────────────────── */
+
   function history() {
-    var list = read(HISTORY, []);
+    var list = read(KEYS.history, []);
     return Array.isArray(list) ? list : [];
   }
 
   function addVisit(visit) {
-    if (!visit || !visit.url) return;
+    if (!visit || !visit.url || !/^https?:/i.test(visit.url)) return;
+    var host = RF.host(visit.url) || visit.url;
     var list = history().filter(function (item) {
       return item.url !== visit.url;
     });
     list.unshift({
       url: visit.url,
-      title: visit.title || RF.host(visit.url) || visit.url,
-      host: RF.host(visit.url),
-      at: visit.at || Date.now(),
+      title: visit.title || host,
+      host: host,
+      at: Date.now(),
     });
-    write(HISTORY, list.slice(0, LIMIT));
+    write(KEYS.history, list.slice(0, HISTORY_LIMIT));
   }
 
   function removeVisit(url, at) {
     write(
-      HISTORY,
+      KEYS.history,
       history().filter(function (item) {
         return !(item.url === url && item.at === at);
       })
@@ -93,11 +107,35 @@ RF.store = (function () {
   }
 
   function clearHistory() {
-    write(HISTORY, []);
+    write(KEYS.history, []);
   }
 
+  function topHosts(limit) {
+    var map = {};
+    history().forEach(function (item) {
+      if (!item.host) return;
+      if (!map[item.host]) map[item.host] = { host: item.host, count: 0, url: item.url, title: item.title };
+      map[item.host].count += 1;
+      if (item.at > (map[item.host].at || 0)) {
+        map[item.host].at = item.at;
+        map[item.host].url = item.url;
+        map[item.host].title = item.title;
+      }
+    });
+    return Object.keys(map)
+      .map(function (host) {
+        return map[host];
+      })
+      .sort(function (a, b) {
+        return b.count - a.count;
+      })
+      .slice(0, limit || 6);
+  }
+
+  /* ── favoritos ──────────────────────────────────────────────────────── */
+
   function favorites() {
-    var list = read(FAVORITES, []);
+    var list = read(KEYS.favorites, []);
     return Array.isArray(list) ? list : [];
   }
 
@@ -112,7 +150,7 @@ RF.store = (function () {
     var list = favorites();
     if (isFavorite(entry.url)) {
       write(
-        FAVORITES,
+        KEYS.favorites,
         list.filter(function (item) {
           return item.url !== entry.url;
         })
@@ -125,13 +163,13 @@ RF.store = (function () {
       host: RF.host(entry.url),
       at: Date.now(),
     });
-    write(FAVORITES, list.slice(0, 200));
+    write(KEYS.favorites, list.slice(0, FAVORITES_LIMIT));
     return true;
   }
 
   function removeFavorite(url) {
     write(
-      FAVORITES,
+      KEYS.favorites,
       favorites().filter(function (item) {
         return item.url !== url;
       })
@@ -139,11 +177,17 @@ RF.store = (function () {
   }
 
   function clearFavorites() {
-    write(FAVORITES, []);
+    write(KEYS.favorites, []);
+  }
+
+  function clearAll() {
+    clearHistory();
+    clearFavorites();
   }
 
   return {
     ENGINES: ENGINES,
+    ACCENTS: ACCENTS,
     settings: settings,
     saveSettings: saveSettings,
     engine: engine,
@@ -152,11 +196,13 @@ RF.store = (function () {
     addVisit: addVisit,
     removeVisit: removeVisit,
     clearHistory: clearHistory,
+    topHosts: topHosts,
     favorites: favorites,
     isFavorite: isFavorite,
     toggleFavorite: toggleFavorite,
     removeFavorite: removeFavorite,
     clearFavorites: clearFavorites,
+    clearAll: clearAll,
   };
 })();
 
@@ -191,4 +237,16 @@ RF.dayLabel = function (stamp) {
   if (same(date, today)) return "Hoje";
   if (same(date, yesterday)) return "Ontem";
   return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
+};
+
+RF.today = function () {
+  return new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
+};
+
+RF.greeting = function () {
+  var hour = new Date().getHours();
+  if (hour < 6) return "Boa madrugada";
+  if (hour < 12) return "Bom dia";
+  if (hour < 19) return "Boa tarde";
+  return "Boa noite";
 };

@@ -1,16 +1,24 @@
-const { app, BrowserWindow, BrowserView, Menu, shell, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, BrowserView, Menu, shell, dialog, ipcMain, session } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
+const https = require("node:https");
+const { URL } = require("node:url");
 
 /* O app de PC é um navegador de verdade, escrito em código próprio.
    A moldura (trilho, abas, barra de endereço) e todas as páginas internas —
-   nova aba, diretório, ferramentas, histórico, favoritos, configurações —
-   vivem em renderer/: HTML, CSS e JavaScript puros, guardados dentro do .exe.
-   Só os sites de fora viram BrowserView: o Chromium do Electron desenha cada
-   aba em um processo de página, sem iframe, então nenhum site pode recusar
-   ser aberto. */
+   nova aba, diretório, ferramentas, histórico, favoritos, downloads, conta,
+   configurações e sobre — vivem em renderer/: HTML, CSS e JavaScript puros,
+   guardados dentro do .exe. Só os sites de fora viram BrowserView: o Chromium
+   do Electron desenha cada aba em um processo de página, sem iframe.
 
-const START_URL = process.env.RF_SITE_URL || "https://resoluteflow.base44.app";
+   A conta é a do site: o navegador abre a tela de login do ResoluteFlow, o
+   usuário autoriza, e o código de uso único volta para cá, onde é trocado por
+   um token. O token nunca sai do processo principal. */
+
+const SITE = process.env.RF_SITE_URL || "https://resoluteflow.base44.app";
+const DOMAIN = new URL(SITE).host.replace(/^www\./, "");
+const AUTHORIZE = `${SITE}/id/autorizar?domain=${encodeURIComponent(DOMAIN)}&state=desktop`;
+const WEB_PARTITION = "persist:rf-web";
 const CHROME_PAGE = path.join(__dirname, "renderer", "index.html");
 const APP_ICON =
   [path.join(__dirname, "renderer", "icon.png"), path.join(__dirname, "build", "icon.png")].find((file) =>
@@ -24,6 +32,8 @@ const INTERNAL = {
   ferramentas: true,
   historico: true,
   favoritos: true,
+  downloads: true,
+  conta: true,
   configuracoes: true,
   sobre: true,
 };
@@ -40,6 +50,10 @@ const INTERNAL_ALIASES = {
   history: "historico",
   favoritos: "favoritos",
   bookmarks: "favoritos",
+  downloads: "downloads",
+  conta: "conta",
+  account: "conta",
+  perfil: "conta",
   configuracoes: "configuracoes",
   settings: "configuracoes",
   sobre: "sobre",
@@ -90,9 +104,16 @@ let chromeTop = 88;
 let railWidth = 62;
 let seq = 0;
 let storePath = "";
+let accountPath = "";
 let bounds = null;
 let attachedView = null;
 let attachedId = null;
+
+let account = null;
+let authTabId = null;
+let authBusy = false;
+const downloads = [];
+let dlSeq = 0;
 
 /* ── modelo das abas ────────────────────────────────────────────────────────
    Cada aba guarda uma lista de entradas (página interna ou site) e uma
@@ -114,10 +135,6 @@ function entryOf(tab) {
 
 function viewOf(tab) {
   return tab && tab.view ? tab.view : null;
-}
-
-function contentsOf(tab) {
-  return tab && tab.view ? tab.view.webContents : null;
 }
 
 function emit() {
@@ -146,12 +163,20 @@ function emit() {
       canForward,
     };
   });
+
   win.webContents.send("rf:state", {
     tabs: list,
     activeId,
     version: app.getVersion(),
-    startUrl: START_URL,
+    chrome: process.versions.chrome || "",
+    startUrl: SITE,
+    account: accountState(),
+    downloads: downloads.slice(0, 24),
   });
+}
+
+function sendToast(message) {
+  if (win && !win.isDestroyed()) win.webContents.send("rf:command", `toast:${message}`);
 }
 
 function positionView() {
@@ -221,6 +246,271 @@ function resolveInput(raw) {
   return { kind: "web", url: `https://duckduckgo.com/?q=${encodeURIComponent(value)}` };
 }
 
+/* ── conta do site ────────────────────────────────────────────────────────
+   O login acontece no site. Quando o usuário autoriza, a página mostra um
+   código de uso único; o navegador lê esse código da aba, troca por um token
+   em /api/id/token e guarda a sessão neste PC. */
+
+function accountState() {
+  if (!account || !account.account) return { connected: false, pending: Boolean(authTabId) };
+  return {
+    connected: true,
+    pending: false,
+    name: account.account.name || "",
+    address: account.account.address || "",
+    email: account.account.email || "",
+    handle: account.account.handle || "",
+    since: account.at || 0,
+  };
+}
+
+function loadAccount() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(accountPath, "utf8"));
+    if (raw && raw.access_token) account = raw;
+  } catch {
+    account = null;
+  }
+}
+
+function saveAccount(next) {
+  try {
+    if (!next) {
+      if (fs.existsSync(accountPath)) fs.unlinkSync(accountPath);
+      return;
+    }
+    fs.writeFileSync(accountPath, JSON.stringify(next));
+  } catch (error) {
+    logLine("conta", error);
+  }
+}
+
+function requestJson(url, options) {
+  return new Promise((resolve, reject) => {
+    const target = new URL(url);
+    const payload = options && options.body ? JSON.stringify(options.body) : null;
+    const headers = Object.assign(
+      { accept: "application/json", "user-agent": USER_AGENT },
+      payload ? { "content-type": "application/json", "content-length": Buffer.byteLength(payload) } : {},
+      (options && options.headers) || {}
+    );
+
+    const request = https.request(
+      {
+        hostname: target.hostname,
+        port: target.port || 443,
+        path: target.pathname + target.search,
+        method: (options && options.method) || "GET",
+        headers,
+      },
+      (response) => {
+        let body = "";
+        response.setEncoding("utf8");
+        response.on("data", (chunk) => {
+          body += chunk;
+        });
+        response.on("end", () => {
+          let json = null;
+          try {
+            json = body ? JSON.parse(body) : null;
+          } catch {
+            json = null;
+          }
+          resolve({ status: response.statusCode || 0, body: json });
+        });
+      }
+    );
+
+    request.on("error", reject);
+    request.setTimeout(15000, () => request.destroy(new Error("tempo esgotado")));
+    if (payload) request.write(payload);
+    request.end();
+  });
+}
+
+/* procura o código de uso único na página de consentimento */
+const CODE_SNIPPET =
+  "(function(){" +
+  'var nodes=document.querySelectorAll("code,kbd,pre");' +
+  "for(var i=0;i<nodes.length;i++){" +
+  "var t=(nodes[i].textContent||\"\").trim();" +
+  "if(/^[0-9a-f]{32}$/i.test(t))return t;" +
+  "}" +
+  'var m=(document.body.innerText||"").match(/[0-9a-f]{32}/i);' +
+  "return m?m[0]:\"\";" +
+  "})()";
+
+let capturing = false;
+let authPoll = null;
+
+/* A tela de consentimento mostra o código sem recarregar a página, então não
+   basta olhar uma vez: enquanto a aba do login estiver aberta, procuramos o
+   código de tempos em tempos — até o usuário autorizar ou fechar a aba. */
+function startAuthWatch(tabId) {
+  stopAuthWatch();
+  const deadline = Date.now() + 10 * 60 * 1000;
+  authPoll = setInterval(() => {
+    const tab = tabById(authTabId);
+    if (!tab || tab.id !== tabId || Date.now() > deadline) {
+      stopAuthWatch();
+      return;
+    }
+    captureCode(tab);
+  }, 1500);
+}
+
+function stopAuthWatch() {
+  if (authPoll) {
+    clearInterval(authPoll);
+    authPoll = null;
+  }
+}
+
+async function captureCode(tab) {
+  if (!tab || tab.id !== authTabId || !tab.view || authBusy || capturing) return;
+  capturing = true;
+  let text = "";
+  try {
+    text = await tab.view.webContents.executeJavaScript(CODE_SNIPPET, true);
+  } catch (error) {
+    logLine("conta", error);
+  }
+  capturing = false;
+  if (!text) return;
+  await exchangeCode(String(text).trim().toLowerCase());
+}
+
+async function exchangeCode(code) {
+  if (!code || authBusy) return;
+  authBusy = true;
+  emit();
+
+  try {
+    const result = await requestJson(`${SITE}/api/id/token`, {
+      method: "POST",
+      body: { code, domain: DOMAIN },
+    });
+
+    if (result.status === 200 && result.body && result.body.access_token) {
+      account = { access_token: result.body.access_token, account: result.body.account || {}, at: Date.now() };
+      saveAccount(account);
+      stopAuthWatch();
+      const tab = tabById(authTabId);
+      authTabId = null;
+      authBusy = false;
+      if (tab) closeTab(tab.id);
+      else emit();
+      sendToast("Conta conectada");
+      return;
+    }
+
+    logLine("conta", `troca recusada ${result.status} ${JSON.stringify(result.body)}`);
+    sendToast("Não foi possível concluir o login");
+  } catch (error) {
+    logLine("conta", error);
+    sendToast("Não foi possível falar com o site");
+  }
+
+  authBusy = false;
+  emit();
+}
+
+function startAccount() {
+  if (!win || win.isDestroyed()) return;
+  const tab = createTab({ kind: "web", url: AUTHORIZE });
+  authTabId = tab.id;
+  startAuthWatch(tab.id);
+  emit();
+}
+
+async function refreshAccount() {
+  if (!account || !account.access_token) {
+    sendToast("Entre na sua conta primeiro");
+    return;
+  }
+  try {
+    const result = await requestJson(`${SITE}/api/id/me`, {
+      headers: { authorization: `Bearer ${account.access_token}` },
+    });
+    if (result.status === 200 && result.body && result.body.account) {
+      account.account = result.body.account;
+      saveAccount(account);
+      emit();
+      sendToast("Conta atualizada");
+      return;
+    }
+    if (result.status === 401) {
+      account = null;
+      saveAccount(null);
+      emit();
+      sendToast("A sessão expirou — entre de novo");
+      return;
+    }
+    sendToast("Não foi possível atualizar agora");
+  } catch (error) {
+    logLine("conta", error);
+    sendToast("Não foi possível falar com o site");
+  }
+}
+
+function logoutAccount() {
+  account = null;
+  saveAccount(null);
+  emit();
+  sendToast("Você saiu da conta");
+}
+
+/* ── downloads ──────────────────────────────────────────────────────────── */
+
+function trackDownloads() {
+  try {
+    const ses = session.fromPartition(WEB_PARTITION);
+    ses.on("will-download", (_event, item) => {
+      const record = {
+        id: `dl-${++dlSeq}`,
+        name: item.getFilename() || "arquivo",
+        path: "",
+        total: item.getTotalBytes() || 0,
+        received: 0,
+        state: "progressing",
+      };
+
+      downloads.unshift(record);
+      if (downloads.length > 24) downloads.length = 24;
+
+      try {
+        const target = path.join(app.getPath("downloads"), record.name);
+        item.setSavePath(target);
+        record.path = target;
+      } catch (error) {
+        logLine("download", error);
+      }
+
+      item.on("updated", (_e, state) => {
+        record.state = state;
+        record.received = item.getReceivedBytes() || 0;
+        record.total = item.getTotalBytes() || record.total;
+        emit();
+      });
+
+      item.once("done", (_e, state) => {
+        record.state = state;
+        record.received = item.getReceivedBytes() || 0;
+        try {
+          if (item.getSavePath()) record.path = item.getSavePath();
+        } catch {
+          /* caminho indisponível */
+        }
+        emit();
+      });
+
+      emit();
+    });
+  } catch (error) {
+    logLine("downloads", error);
+  }
+}
+
 /* ── abas ───────────────────────────────────────────────────────────────── */
 
 function wireTab(tab) {
@@ -252,6 +542,10 @@ function wireTab(tab) {
       if (/^https?:/i.test(current)) tab.url = current;
     } catch {
       /* página fechando */
+    }
+    if (tab.id === authTabId) {
+      setTimeout(() => captureCode(tab), 900);
+      setTimeout(() => captureCode(tab), 2800);
     }
     emit();
   });
@@ -289,7 +583,7 @@ function ensureView(tab) {
   if (tab.view) return tab.view;
   tab.view = new BrowserView({
     webPreferences: {
-      partition: "persist:rf-web",
+      partition: WEB_PARTITION,
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
@@ -376,6 +670,10 @@ function closeTab(id) {
   const index = tabs.findIndex((tab) => tab.id === id);
   if (index === -1 || !win || win.isDestroyed()) return;
   const [tab] = tabs.splice(index, 1);
+  if (tab.id === authTabId) {
+    authTabId = null;
+    stopAuthWatch();
+  }
   if (attachedId === tab.id) detachView();
   if (tab.view) {
     try {
@@ -427,6 +725,12 @@ function reloadActive(hard) {
   if (win && !win.isDestroyed()) win.webContents.send("rf:command", "reload-page");
 }
 
+function focusAddress() {
+  if (!win || win.isDestroyed()) return;
+  win.webContents.focus();
+  win.webContents.send("rf:command", "focus-address");
+}
+
 function handleKey(event, input) {
   if (input.type !== "keyDown") return false;
   const key = String(input.key || "").toLowerCase();
@@ -450,12 +754,9 @@ function handleKey(event, input) {
     if (tab) closeTab(tab.id);
     return true;
   }
-  if (mod && key === "l") {
+  if (mod && (key === "l" || key === "k")) {
     event.preventDefault();
-    if (win && !win.isDestroyed()) {
-      win.webContents.focus();
-      win.webContents.send("rf:command", "focus-address");
-    }
+    focusAddress();
     return true;
   }
   if (mod && (key === "=" || key === "+")) {
@@ -486,12 +787,14 @@ function handleKey(event, input) {
 
 function loadBounds() {
   storePath = path.join(app.getPath("userData"), "resoluteflow.json");
+  accountPath = path.join(app.getPath("userData"), "resoluteflow-conta.json");
   try {
     const saved = JSON.parse(fs.readFileSync(storePath, "utf8")).window;
     if (saved && Number.isFinite(saved.width) && saved.height >= 540 && saved.width >= 840) bounds = saved;
   } catch {
     /* primeira execução */
   }
+  loadAccount();
 }
 
 function saveBounds() {
@@ -582,10 +885,16 @@ function buildMenu() {
           { label: "Ferramentas", click: () => goPage("ferramentas") },
           { label: "Histórico", click: () => goPage("historico") },
           { label: "Favoritos", click: () => goPage("favoritos") },
+          { label: "Downloads", click: () => goPage("downloads") },
+          { label: "Sua conta", click: () => goPage("conta") },
           { label: "Configurações", click: () => goPage("configuracoes") },
           { type: "separator" },
-          { label: "Abrir o site do ResoluteFlow", click: () => navigateActive({ kind: "web", url: START_URL }) },
-          { label: "Baixar o App", click: () => shell.openExternal("https://github.com/resolute-flow/resolute-flow-desktop/releases/latest") },
+          { label: "Entrar com a conta do site", click: () => startAccount() },
+          { label: "Abrir o site do ResoluteFlow", click: () => navigateActive({ kind: "web", url: SITE }) },
+          {
+            label: "Baixar o App",
+            click: () => shell.openExternal("https://github.com/resolute-flow/resolute-flow-desktop/releases/latest"),
+          },
           { type: "separator" },
           {
             label: "Ferramentas do desenvolvedor",
@@ -668,6 +977,7 @@ ipcMain.on("rf:stop", () => {
   if (entry && entry.kind === "web" && tab.view) tab.view.webContents.stop();
 });
 ipcMain.on("rf:home", () => goPage("inicio"));
+
 /* enquanto o menu ou as sugestões estão abertos, a página sai da janela: o
    BrowserView é desenhado por cima de tudo, então o painel ficaria escondido */
 ipcMain.on("rf:overlay", (_event, active) => {
@@ -703,10 +1013,25 @@ ipcMain.on("rf:metrics", (_event, metrics) => {
   if (changed) positionView();
 });
 
+/* conta */
+ipcMain.on("rf:account-connect", () => startAccount());
+ipcMain.on("rf:account-refresh", () => refreshAccount());
+ipcMain.on("rf:account-logout", () => logoutAccount());
+
+/* downloads */
+ipcMain.on("rf:reveal", (_event, filePath) => {
+  try {
+    if (filePath && fs.existsSync(filePath)) shell.showItemInFolder(filePath);
+  } catch (error) {
+    logLine("reveal", error);
+  }
+});
+
 app.whenReady().then(() => {
   try {
     loadBounds();
     buildMenu();
+    trackDownloads();
     createWindow();
   } catch (error) {
     failToOpen(error);

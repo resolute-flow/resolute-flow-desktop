@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld("rf", {
   version: String(versions.electron || ""),
   chrome: String(versions.chrome || ""),
 
-  /* estado das abas, enviado a cada mudança */
+  /* estado das abas, da conta e dos downloads, enviado a cada mudança */
   onState(callback) {
     const handler = (_event, state) => {
       try {
@@ -78,5 +78,19 @@ contextBridge.exposeInMainWorld("rf", {
   },
   openExternal(url) {
     ipcRenderer.send("rf:open-external", String(url || ""));
+  },
+
+  /* a conta é a do site: o login abre em uma aba e volta como sessão */
+  accountConnect() {
+    ipcRenderer.send("rf:account-connect");
+  },
+  accountRefresh() {
+    ipcRenderer.send("rf:account-refresh");
+  },
+  accountLogout() {
+    ipcRenderer.send("rf:account-logout");
+  },
+  reveal(filePath) {
+    ipcRenderer.send("rf:reveal", String(filePath || ""));
   },
 });

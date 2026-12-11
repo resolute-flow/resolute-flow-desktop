@@ -1,61 +1,88 @@
-/* Ícones do ResoluteFlow, desenhados em traço próprio: nenhuma biblioteca,
-   nenhum download. Todos cabem numa caixa 24×24 e herdam a cor do texto. */
+/* Os ícones do navegador, desenhados aqui dentro. Nada de biblioteca externa:
+   cada traço é nosso, no mesmo estilo (24x24, traço 1.7, pontas redondas). */
 window.RF = window.RF || {};
 
-RF.ICONS = {
-  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+RF.icons = {
+  home: '<path d="M4 11.6 12 5l8 6.6"/><path d="M6.6 10.6V19h10.8v-8.4"/>',
+  grid: '<rect x="3.6" y="3.6" width="7" height="7" rx="1.8"/><rect x="13.4" y="3.6" width="7" height="7" rx="1.8"/><rect x="3.6" y="13.4" width="7" height="7" rx="1.8"/><rect x="13.4" y="13.4" width="7" height="7" rx="1.8"/>',
+  tools: '<path d="M15.2 6.4a3.7 3.7 0 0 1 4.9 4.9L10.6 20.8a2.6 2.6 0 0 1-3.7-3.7z"/><path d="m8.6 15.6-2.2-2.2"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.4V12l3.2 2"/>',
+  star: '<path d="m12 4.2 2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.7-5 2.7 1-5.6-4.1-4 5.6-.8z"/>',
+  download: '<path d="M12 4v10.4"/><path d="m7.4 10.4 4.6 4.2 4.6-4.2"/><path d="M5 19.2h14"/>',
+  settings:
+    '<circle cx="12" cy="12" r="3"/><path d="M12 3.4v2.2M12 18.4v2.2M4.6 7.6l1.9 1.1M17.5 15.3l1.9 1.1M4.6 16.4l1.9-1.1M17.5 8.7l1.9-1.1"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.4"/><circle cx="12" cy="7.9" r="1" fill="currentColor" stroke="none"/>',
+  user: '<circle cx="12" cy="8.4" r="3.6"/><path d="M5.2 20c.8-3.6 3.6-5.4 6.8-5.4s6 1.8 6.8 5.4"/>',
+  search: '<circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.2 4.2"/>',
+  globe:
+    '<circle cx="12" cy="12" r="8.5"/><path d="M3.7 9.6h16.6M3.7 14.4h16.6"/><path d="M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5S14.4 18.2 12 20.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5z"/>',
+  lock: '<rect x="5" y="10.4" width="14" height="9.6" rx="2.4"/><path d="M8.6 10.4V8a3.4 3.4 0 0 1 6.8 0v2.4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
   back: '<path d="M15 5 8 12l7 7"/>',
   forward: '<path d="m9 5 7 7-7 7"/>',
   reload: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/>',
-  stop: '<path d="M7 7l10 10M17 7 7 17"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  close: '<path d="M7 7l10 10M17 7 7 17"/>',
-  home: '<path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V19h11v-8.5"/>',
-  grid: '<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
-  tools: '<path d="M14.5 6.5a3.5 3.5 0 0 0 4.6 4.6L21 13l-8 8-2-2 1.9-1.9a3.5 3.5 0 0 0-4.6-4.6L4 16l-2-2 8-8 2 2z"/>',
-  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 1.8"/>',
-  star: '<path d="m12 4 2.5 5.1 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z"/>',
-  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M4.9 7.8l1.9 1.1M17.2 15.1l1.9 1.1M4.9 16.2l1.9-1.1M17.2 8.9l1.9-1.1"/>',
-  info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".9"/>',
-  download: '<path d="M12 4v10"/><path d="m8 10.5 4 4 4-4"/><path d="M5 19h14"/>',
-  menu: '<circle cx="12" cy="5.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="18.5" r="1.4"/>',
-  external: '<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5H5V6h5"/>',
-  trash: '<path d="M4.5 7h15"/><path d="M9.5 7V5h5v2"/><path d="M6.5 7l.8 12h9.4l.8-12"/>',
-  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5H6A1.5 1.5 0 0 0 4.5 7v9"/>',
-  check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
-  trash2: '<path d="M7 7l10 10M17 7 7 17"/>',
-  lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/>',
-  globe: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16"/><path d="M12 4c2.4 2.2 3.6 5 3.6 8s-1.2 5.8-3.6 8c-2.4-2.2-3.6-5-3.6-8S9.6 6.2 12 4z"/>',
-  bolt: '<path d="M13 3 6 13h5l-1 8 7-10h-5z"/>',
-  text: '<path d="M5 6h14M12 6v13"/><path d="M9 19h6"/>',
-  case: '<path d="M4 17 8 7l4 10"/><path d="M5.4 13.5h5.2"/><path d="M14 17l3-10 3 10"/><path d="M15 14h4"/>',
-  code: '<path d="m9 8-4 4 4 4"/><path d="m15 8 4 4-4 4"/>',
-  key: '<circle cx="8.5" cy="12" r="3.5"/><path d="M12 12h8"/><path d="M17 12v3"/><path d="M20 12v2.5"/>',
-  calc: '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 7.5h7"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
-  ruler: '<path d="M4 14.5 14.5 4l5.5 5.5L9.5 20z"/><path d="m9 10 1.8 1.8M12 7l1.8 1.8M6 13l1.8 1.8"/>',
-  sparkle: '<path d="m12 4 1.7 4.3L18 10l-4.3 1.7L12 16l-1.7-4.3L6 10l4.3-1.7z"/><path d="M18 16.5 19 19l2.5 1-2.5 1-1 2.5"/>',
-  shield: '<path d="M12 4 5.5 6.5v5.2c0 4 2.7 7 6.5 8.3 3.8-1.3 6.5-4.3 6.5-8.3V6.5z"/><path d="m9.2 12 2 2 3.6-3.8"/>',
+  menu: '<circle cx="12" cy="5.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor" stroke="none"/>',
+  trash: '<path d="M4.6 7h14.8"/><path d="M9.6 7V5.2h4.8V7"/><path d="m6.6 7 .9 12.3h9l.9-12.3"/><path d="M10.6 10.6v6M13.4 10.6v6"/>',
+  external: '<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.4V19H5V6h4.6"/>',
+  copy: '<rect x="8.6" y="8.6" width="10.8" height="10.8" rx="2"/><path d="M15.4 5.6H6.6A1.6 1.6 0 0 0 5 7.2v8.8"/>',
+  check: '<path d="m5 12.6 4.6 4.4L19 7.6"/>',
+  chevron: '<path d="m9.5 6 6 6-6 6"/>',
+  calc: '<rect x="5" y="3.6" width="14" height="16.8" rx="2.6"/><path d="M8.6 8.2h6.8"/><path d="M9 12.2h.02M12 12.2h.02M15 12.2h.02M9 15.6h.02M12 15.6h.02M15 15.6h.02M9 18.4h.02M12 18.4h.02M15 18.4h.02"/>',
+  text: '<path d="M5 6.4h14M5 11.2h14M5 16h8.6"/>',
+  key: '<circle cx="8.6" cy="12" r="3.4"/><path d="M12 12h8"/><path d="M17.2 12v2.8M20 12v2"/>',
+  palette:
+    '<path d="M12 3.6a8.4 8.4 0 1 0 0 16.8c1.4 0 2-1 2-1.9 0-1.6-1.6-1.6-1.6-3 0-1 .8-1.8 2-1.8h1.6c2 0 3.4-1.4 3.4-3.3 0-3.7-3.3-6.8-7.4-6.8z"/><circle cx="8" cy="9.6" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="7.6" r=".9" fill="currentColor" stroke="none"/><circle cx="15.6" cy="9.4" r=".9" fill="currentColor" stroke="none"/>',
+  braces:
+    '<path d="M9.4 4.6C6.8 4.6 7.4 8 7.4 9.5S6.4 12 5.2 12s2.2.5 2.2 2.5-.6 4.9 2 4.9"/><path d="M14.6 4.6c2.6 0 2 3.4 2 4.9s1 2.5 2.2 2.5-2.2.5-2.2 2.5.6 4.9-2 4.9"/>',
+  hash: '<path d="M9.6 4 7.4 20M16.6 4l-2.2 16M4.4 9h15.2M3.6 15h15.2"/>',
+  ruler: '<path d="m4 15.2 11.2-11.2 5 5L9 20.2z"/><path d="m8.4 10.8 2 2M11.6 7.6l2 2M5.2 14l2 2"/>',
+  folder: '<path d="M4 7.6h5l1.6 2H20v8.8H4z"/>',
+  file: '<path d="M7 4h7l4 4v12H7z"/><path d="M14 4v4h4"/>',
+  spark: '<path d="m12 4 1.9 4.8 4.9 1.2-4 2.9.6 5.1-3.4-2.6-3.4 2.6.6-5.1-4-2.9 4.9-1.2z"/>',
+  shield: '<path d="M12 3.8 19 6v6.1c0 4-3 6.5-7 8.1-4-1.6-7-4.1-7-8.1V6z"/>',
+  book: '<path d="M5 5.4h6a2 2 0 0 1 2 2v12.2a2.4 2.4 0 0 0-2-1.6H5z"/><path d="M19 5.4h-6a2 2 0 0 0-2 2v12.2a2.4 2.4 0 0 1 2-1.6h6z"/>',
+  list: '<path d="M4 7h16M7 12h10M10 17h4"/>',
+  stop: '<rect x="6.6" y="6.6" width="10.8" height="10.8" rx="1.6"/>',
+  history: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 5v4.6h4.6"/><path d="M12 8.4V12l2.8 1.8"/>',
+  arrow: '<path d="M5 12h13"/><path d="m13 7 5 5-5 5"/>',
+  bolt: '<path d="M13.2 3.4 6 13.6h4.6L10 20.6l7.2-10.2h-4.6z"/>',
+  eye: '<path d="M2.8 12S6.2 6.6 12 6.6 21.2 12 21.2 12 17.8 17.4 12 17.4 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  mail: '<rect x="3.6" y="5.6" width="16.8" height="12.8" rx="2.2"/><path d="m4.6 7.4 7.4 5.4 7.4-5.4"/>',
+  cloud: '<path d="M7.4 18.2a3.6 3.6 0 0 1-.3-7.2 5 5 0 0 1 9.6-1.4 3.9 3.9 0 0 1 .3 8.6z"/>',
+  power: '<path d="M12 4v7"/><path d="M7.4 6.6a7.2 7.2 0 1 0 9.2 0"/>',
 };
 
-RF.icon = function (name, cls) {
-  var path = RF.ICONS[name] || RF.ICONS.globe;
-  return '<svg class="ico ' + (cls || "") + '" viewBox="0 0 24 24" aria-hidden="true">' + path + "</svg>";
-};
-
-/* marca do navegador: três arcos girando em torno de um núcleo — desenho
-   próprio, sem letras, para funcionar em qualquer tamanho */
-RF.mark = function (size) {
-  var s = size || 40;
+/* Um ícone qualquer, com tamanho e traço do navegador. */
+RF.icon = function (name, size) {
+  var inner = RF.icons[name] || RF.icons.globe;
+  var px = Number(size) || 18;
   return (
-    '<svg class="mark" width="' + s + '" height="' + s + '" viewBox="0 0 48 48" aria-hidden="true">' +
-    '<defs><linearGradient id="rfmark" x1="0" y1="0" x2="1" y2="1">' +
-    '<stop offset="0" stop-color="var(--primary)"/><stop offset="1" stop-color="var(--accent)"/>' +
+    '<svg class="ic" width="' +
+    px +
+    '" height="' +
+    px +
+    '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    inner +
+    "</svg>"
+  );
+};
+
+/* A marca: um squircle com o degradê do acento e um traço de "fluxo". */
+RF.mark = function (size) {
+  var px = Number(size) || 28;
+  var id = "rfg" + Math.round(px) + Math.floor(Math.random() * 1e6);
+  return (
+    '<svg class="mark" width="' + px + '" height="' + px + '" viewBox="0 0 32 32" aria-hidden="true">' +
+    '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="hsl(var(--h) 100% 66%)"/>' +
+    '<stop offset="1" stop-color="hsl(var(--h2) 100% 52%)"/>' +
     "</linearGradient></defs>" +
-    '<circle cx="24" cy="24" r="19" fill="none" stroke="url(#rfmark)" stroke-opacity=".28" stroke-width="2"/>' +
-    '<path d="M24 6a18 18 0 0 1 15.6 9" fill="none" stroke="url(#rfmark)" stroke-width="3.2" stroke-linecap="round"/>' +
-    '<path d="M8.4 33A18 18 0 0 1 6.6 15" fill="none" stroke="url(#rfmark)" stroke-opacity=".65" stroke-width="3.2" stroke-linecap="round"/>' +
-    '<path d="M24 15.5 33 32H15z" fill="none" stroke="url(#rfmark)" stroke-width="2.6" stroke-linejoin="round"/>' +
-    '<circle cx="24" cy="27" r="3" fill="var(--accent)"/>' +
+    '<rect x="1.4" y="1.4" width="29.2" height="29.2" rx="9.6" fill="url(#' + id + ')" opacity=".18"/>' +
+    '<rect x="1.4" y="1.4" width="29.2" height="29.2" rx="9.6" fill="none" stroke="url(#' + id + ')" stroke-width="1.3"/>' +
+    '<path d="M9.6 21.4c0-5.2 2.6-8 6.4-8 2.3 0 3.8 1.2 4.4 3.2" fill="none" stroke="url(#' + id + ')" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<path d="M10.4 10.6h7.4" fill="none" stroke="url(#' + id + ')" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>' +
     "</svg>"
   );
 };
