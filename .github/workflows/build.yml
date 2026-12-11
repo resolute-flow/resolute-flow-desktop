@@ -28,8 +28,8 @@ jobs:
       - name: Publica o download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.4
-          name: ResoluteFlow 1.0.4
-          body: "Sites abertos pelo Chromium da propria janela, sem iframe e sem conexao recusada. F5 recarrega so o site da aba, nunca o app."
+          tag_name: v1.1.0
+          name: ResoluteFlow 1.1.0
+          body: "Navegador nativo: moldura propria e cada pagina desenhada pelo Chromium em um processo separado. Sem iframe, sem conexao recusada. F5 recarrega so a pagina."
           files: dist/*.exe
           fail_on_unmatched_files: true
