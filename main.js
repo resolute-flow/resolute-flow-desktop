@@ -39,7 +39,14 @@ const INTERNAL = {
 };
 /* Painéis que só o site sabe desenhar (admin e Owner): a aba abre a página real
    do site, com a sessão do site, em vez de uma cópia que envelhece aqui. */
-const SITE_PAGES = { admin: "/admin", owner: "/owner" };
+const SITE_PAGES = {
+  perfil: "/perfil",
+  id: "/id",
+  editor: "/editor",
+  atalhos: "/atalhos",
+  admin: "/admin",
+  owner: "/owner",
+};
 const sitePageUrl = (key) => (SITE_PAGES[key] ? SITE + SITE_PAGES[key] : "");
 
 const INTERNAL_ALIASES = {
@@ -58,7 +65,6 @@ const INTERNAL_ALIASES = {
   downloads: "downloads",
   conta: "conta",
   account: "conta",
-  perfil: "conta",
   configuracoes: "configuracoes",
   settings: "configuracoes",
   sobre: "sobre",
@@ -929,9 +935,13 @@ function buildMenu() {
           { label: "Favoritos", click: () => goPage("favoritos") },
           { label: "Downloads", click: () => goPage("downloads") },
           { label: "Sua conta", click: () => goPage("conta") },
+          { label: "Perfil", click: () => goPage("perfil") },
+          { label: "Resolute ID", click: () => goPage("id") },
           { label: "Configurações", click: () => goPage("configuracoes") },
           { label: "Painel administrativo", click: () => goPage("admin") },
           { label: "Painel do Owner", click: () => goPage("owner") },
+          { label: "Editor .Resolute", click: () => goPage("editor") },
+          { label: "Atalhos do teclado", click: () => goPage("atalhos") },
           { type: "separator" },
           { label: "Entrar com a conta do site", click: () => startAccount() },
           { label: "Abrir o site do ResoluteFlow", click: () => navigateActive({ kind: "web", url: SITE }) },

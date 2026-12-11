@@ -1,5 +1,6 @@
-/* As ferramentas que rodam dentro do navegador, sem internet: contas, texto,
-   codificação, senhas, unidades, cores, JSON e resumo SHA-256. */
+/* As ferramentas do navegador, exatamente as do site e na mesma ordem: texto,
+   web e código, números, geradores e os apps do sistema. Tudo roda no próprio
+   PC, sem internet e sem enviar nada para fora. */
 window.RF = window.RF || {};
 
 /* ── contas ──────────────────────────────────────────────────────────────── */
@@ -191,414 +192,705 @@ RF.toolkit = (function () {
   };
 })();
 
-/* ── as ferramentas ──────────────────────────────────────────────────────── */
+/* ── as ferramentas, na mesma família e na mesma ordem do site ───────────── */
 
-RF.tools = [
-  {
-    id: "texto",
-    name: "Contador de texto",
-    icon: "text",
-    tagline: "Caracteres, palavras, linhas e tempo de leitura — com atalhos para transformar o texto.",
-    render: function () {
-      return (
-        '<p class="tool-title">Contador de texto</p>' +
-        '<p class="tool-sub">Cole o texto e veja o tamanho real dele. As transformações acontecem no próprio campo.</p>' +
-        '<div class="field"><label>Seu texto</label>' +
-        '<textarea class="textarea" id="tx-in" placeholder="Cole ou escreva aqui…"></textarea></div>' +
-        '<div class="stats" id="tx-stats"></div>' +
-        '<div class="chips">' +
-        '<button class="chip" data-op="upper">MAIÚSCULAS</button>' +
-        '<button class="chip" data-op="lower">minúsculas</button>' +
-        '<button class="chip" data-op="title">Título</button>' +
-        '<button class="chip" data-op="trim">Limpar espaços</button>' +
-        '<button class="chip" data-op="copy">Copiar</button>' +
-        "</div>"
-      );
-    },
-    bind: function (root, ctx) {
-      var input = root.querySelector("#tx-in");
-      var stats = root.querySelector("#tx-stats");
+(function () {
+  var esc = function (value) {
+    return RF.ui.esc(value);
+  };
 
-      function refresh() {
-        var text = input.value;
-        var words = text.trim() ? text.trim().split(/\s+/).length : 0;
-        var lines = text ? text.split(/\r?\n/).length : 0;
-        var minutes = words ? Math.max(1, Math.round(words / 200)) : 0;
-        stats.innerHTML =
-          '<div class="stat"><b>' + text.length + "</b><small>caracteres</small></div>" +
-          '<div class="stat"><b>' + words + "</b><small>palavras</small></div>" +
-          '<div class="stat"><b>' + lines + "</b><small>linhas</small></div>" +
-          '<div class="stat"><b>' + minutes + "</b><small>min de leitura</small></div>";
-      }
+  var num = function (value, fallback) {
+    var parsed = Number(String(value == null ? "" : value).replace(",", "."));
+    return isFinite(parsed) ? parsed : fallback == null ? 0 : fallback;
+  };
 
-      input.addEventListener("input", refresh);
-      refresh();
+  var dec = function (value, digits) {
+    return Number(value || 0).toLocaleString("pt-BR", {
+      minimumFractionDigits: digits == null ? 2 : digits,
+      maximumFractionDigits: digits == null ? 2 : digits,
+    });
+  };
 
-      root.querySelectorAll("[data-op]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          var op = button.getAttribute("data-op");
-          if (op === "upper") input.value = input.value.toUpperCase();
-          else if (op === "lower") input.value = input.value.toLowerCase();
-          else if (op === "title") {
-            input.value = input.value.toLowerCase().replace(/(^|\s)\S/g, function (letter) {
-              return letter.toUpperCase();
-            });
-          } else if (op === "trim") {
-            input.value = input.value.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-          } else if (op === "copy") {
-            RF.toolkit.copy(input.value);
-            ctx.toast("Texto copiado");
-            return;
-          }
-          refresh();
-        });
-      });
-    },
-  },
+  var money = function (value) {
+    return "R$ " + dec(value);
+  };
 
-  {
-    id: "base64",
-    name: "Base64",
-    icon: "braces",
-    tagline: "Codifique qualquer texto em Base64 e volte dele sem perder acentos.",
-    render: function () {
-      return (
-        '<p class="tool-title">Base64</p>' +
-        '<p class="tool-sub">Serve para embutir texto em código, e-mail e URLs. Nada é enviado para fora.</p>' +
-        '<div class="field"><label>Entrada</label><textarea class="textarea" id="b64-in" placeholder="Texto ou Base64…"></textarea></div>' +
-        '<div class="chips"><button class="chip on" data-mode="code">Codificar</button><button class="chip" data-mode="decode">Decodificar</button><button class="chip" data-mode="copy">Copiar saída</button></div>' +
-        '<div class="divider"></div><div class="out" id="b64-out">—</div>'
-      );
-    },
-    bind: function (root, ctx) {
-      var input = root.querySelector("#b64-in");
-      var out = root.querySelector("#b64-out");
-      var mode = "code";
+  var unique = function (list) {
+    var seen = {};
+    return list.filter(function (item) {
+      if (seen[item]) return false;
+      seen[item] = true;
+      return true;
+    });
+  };
 
-      function run() {
-        try {
-          var text = input.value;
-          out.textContent = mode === "code" ? RF.toolkit.toBase64(text) : RF.toolkit.fromBase64(text);
-        } catch (e) {
-          out.textContent = "Isto não parece ser Base64 válido.";
-        }
-      }
+  var LENGTHS = { mm: 0.001, cm: 0.01, m: 1, km: 1000, polegada: 0.0254, pe: 0.3048, jarda: 0.9144, milha: 1609.344 };
+  var MASSES = { mg: 1e-6, g: 0.001, kg: 1, tonelada: 1000, libra: 0.45359237, onca: 0.0283495231 };
+  var TEMPS = { celsius: "Celsius", fahrenheit: "Fahrenheit", kelvin: "Kelvin" };
 
-      input.addEventListener("input", run);
-      root.querySelectorAll("[data-mode]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          var next = button.getAttribute("data-mode");
-          if (next === "copy") {
-            RF.toolkit.copy(out.textContent || "");
-            ctx.toast("Saída copiada");
-            return;
-          }
-          mode = next;
-          root.querySelectorAll("[data-mode]").forEach(function (other) {
-            other.classList.toggle("on", other === button);
-          });
-          run();
-        });
-      });
-      run();
-    },
-  },
+  var convert = function (value, from, to, table) {
+    var factor = table[from];
+    var target = table[to];
+    if (!factor || !target) return 0;
+    return (value * factor) / target;
+  };
 
-  {
-    id: "senha",
-    name: "Gerador de senhas",
-    icon: "key",
-    tagline: "Senhas longas e aleatórias, geradas no seu PC com o gerador do sistema.",
-    render: function () {
-      return (
-        '<p class="tool-title">Gerador de senhas</p>' +
-        '<p class="tool-sub">Cada senha sai de números aleatórios do próprio Windows — nada é guardado.</p>' +
-        '<div class="field"><label>Tamanho</label><input class="input" id="pw-size" type="range" min="8" max="48" value="20" /></div>' +
-        '<div class="out result" id="pw-out" style="font-family: var(--mono); font-size: 16px; padding: 14px"></div>' +
-        '<div class="chips" style="margin-top: 12px">' +
-        '<button class="chip on" data-flag="upper">Maiúsculas</button>' +
-        '<button class="chip on" data-flag="numbers">Números</button>' +
-        '<button class="chip on" data-flag="symbols">Símbolos</button>' +
-        "</div>" +
-        '<div class="chips" style="margin-top: 10px">' +
-        '<button class="btn primary" data-act="new">Gerar outra</button>' +
-        '<button class="btn" data-act="copy">Copiar</button>' +
-        "</div>"
-      );
-    },
-    bind: function (root, ctx) {
-      var out = root.querySelector("#pw-out");
-      var size = root.querySelector("#pw-size");
-      var flags = { upper: true, numbers: true, symbols: true };
+  function hslToHex(h, s, l) {
+    var a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+    var channel = function (n) {
+      var k = (n + h / 30) % 12;
+      var color = l / 100 - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+      return Math.round(255 * color)
+        .toString(16)
+        .padStart(2, "0");
+    };
+    return "#" + channel(0) + channel(8) + channel(4).toUpperCase();
+  }
 
-      function generate() {
-        out.textContent = RF.toolkit.randomPassword(
-          Number(size.value),
-          flags.upper,
-          flags.numbers,
-          flags.symbols
+  /* ── construtores: um só corpo para cada família de ferramenta ─────────── */
+
+  function textTool(id, name, desc, run) {
+    return {
+      id: id,
+      name: name,
+      desc: desc,
+      kind: "text",
+      icon: "text",
+      run: run,
+      render: function () {
+        return (
+          '<p class="tool-title">' + esc(name) + "</p>" +
+          '<p class="tool-sub">' + esc(desc) + "</p>" +
+          '<div class="field"><label>Seu texto</label>' +
+          '<textarea class="textarea" id="tx-in" placeholder="Cole ou escreva aqui…"></textarea></div>' +
+          '<div class="chips">' +
+          '<button class="chip" data-copy>Copiar resultado</button>' +
+          '<button class="chip" data-clear>Limpar</button>' +
+          "</div>" +
+          '<div class="divider"></div>' +
+          '<div class="out" id="tx-out">—</div>'
         );
-      }
+      },
+      bind: function (root, ctx) {
+        var input = root.querySelector("#tx-in");
+        var out = root.querySelector("#tx-out");
 
-      root.querySelectorAll("[data-flag]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          var flag = button.getAttribute("data-flag");
-          flags[flag] = !flags[flag];
-          button.classList.toggle("on", flags[flag]);
-          generate();
-        });
-      });
-
-      root.querySelectorAll("[data-act]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          if (button.getAttribute("data-act") === "copy") {
-            RF.toolkit.copy(out.textContent || "");
-            ctx.toast("Senha copiada");
-          } else {
-            generate();
-          }
-        });
-      });
-
-      size.addEventListener("input", generate);
-      generate();
-    },
-  },
-
-  {
-    id: "calculadora",
-    name: "Calculadora",
-    icon: "calc",
-    tagline: "Contas rápidas com teclado na tela e histórico da última expressão.",
-    render: function () {
-      var keys = ["C", "(", ")", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "⌫", "="];
-      return (
-        '<p class="tool-title">Calculadora</p>' +
-        '<p class="tool-sub">Aceita + − × ÷ e parênteses. A conta aparece enquanto você digita.</p>' +
-        '<div class="out" id="cc-expr" style="min-height: 40px">0</div>' +
-        '<div class="out result" id="cc-res" style="min-height: 40px; font-size: 24px">—</div>' +
-        '<div class="tool-grid" style="grid-template-columns: repeat(4, 1fr); margin-top: 12px">' +
-        keys
-          .map(function (key) {
-            return '<button class="btn" data-key="' + key + '" style="height: 38px">' + key + "</button>";
-          })
-          .join("") +
-        "</div>"
-      );
-    },
-    bind: function (root) {
-      var exprEl = root.querySelector("#cc-expr");
-      var resEl = root.querySelector("#cc-res");
-      var expression = "";
-
-      function refresh() {
-        exprEl.textContent = expression || "0";
-        var value = RF.calc.evaluate(expression);
-        resEl.textContent = value == null ? "—" : RF.calc.format(value);
-      }
-
-      root.querySelectorAll("[data-key]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          var key = button.getAttribute("data-key");
-          if (key === "C") expression = "";
-          else if (key === "⌫") expression = expression.slice(0, -1);
-          else if (key === "=") {
-            var value = RF.calc.evaluate(expression);
-            if (value != null) expression = String(Math.round(value * 1e8) / 1e8);
-          } else expression += key;
-          refresh();
-        });
-      });
-
-      refresh();
-    },
-  },
-
-  {
-    id: "unidades",
-    name: "Conversor de unidades",
-    icon: "ruler",
-    tagline: "Comprimento, massa, dados e temperatura — do jeito que a busca responde.",
-    render: function () {
-      var groups = Object.keys(RF.calc.GROUPS);
-      return (
-        '<p class="tool-title">Conversor de unidades</p>' +
-        '<p class="tool-sub">Escolha o tipo, digite o valor e veja a conversão imediata.</p>' +
-        '<div class="chips" style="margin-bottom: 14px">' +
-        groups
-          .map(function (group, index) {
-            return '<button class="chip' + (index === 0 ? " on" : "") + '" data-group="' + group + '">' + RF.calc.GROUPS[group].label + "</button>";
-          })
-          .join("") +
-        "</div>" +
-        '<div class="tool-grid">' +
-        '<div class="field"><label>Valor</label><input class="input" id="un-value" value="1" /></div>' +
-        '<div class="field"><label>De</label><select class="select" id="un-from"></select></div>' +
-        '<div class="field"><label>Para</label><select class="select" id="un-to"></select></div>' +
-        "</div>" +
-        '<div class="out result" id="un-out">—</div>'
-      );
-    },
-    bind: function (root) {
-      var valueEl = root.querySelector("#un-value");
-      var fromEl = root.querySelector("#un-from");
-      var toEl = root.querySelector("#un-to");
-      var outEl = root.querySelector("#un-out");
-      var group = Object.keys(RF.calc.GROUPS)[0];
-
-      function fill() {
-        var units = Object.keys(RF.calc.GROUPS[group].units);
-        fromEl.innerHTML = units.map(function (unit) { return '<option value="' + unit + '">' + unit + "</option>"; }).join("");
-        toEl.innerHTML = fromEl.innerHTML;
-        toEl.selectedIndex = Math.min(1, units.length - 1);
-      }
-
-      function run() {
-        var value = Number(String(valueEl.value).replace(",", "."));
-        var result = RF.calc.convert(value, fromEl.value, toEl.value);
-        outEl.textContent = result == null || !isFinite(value) ? "—" : RF.calc.format(result) + " " + toEl.value;
-      }
-
-      root.querySelectorAll("[data-group]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          group = button.getAttribute("data-group");
-          root.querySelectorAll("[data-group]").forEach(function (other) {
-            other.classList.toggle("on", other === button);
-          });
-          fill();
-          run();
-        });
-      });
-
-      [valueEl, fromEl, toEl].forEach(function (element) {
-        element.addEventListener("input", run);
-        element.addEventListener("change", run);
-      });
-
-      fill();
-      run();
-    },
-  },
-
-  {
-    id: "cores",
-    name: "Cores",
-    icon: "palette",
-    tagline: "Hex, RGB e HSL da mesma cor, com amostra grande para conferir.",
-    render: function () {
-      return (
-        '<p class="tool-title">Cores</p>' +
-        '<p class="tool-sub">Digite um código hex e receba as três notações prontas para colar.</p>' +
-        '<div class="field"><label>Cor</label><input class="input" id="co-hex" value="#3b82f6" spellcheck="false" /></div>' +
-        '<div class="color-preview" id="co-preview"></div>' +
-        '<div class="out" id="co-out" style="margin-top: 12px">—</div>'
-      );
-    },
-    bind: function (root) {
-      var input = root.querySelector("#co-hex");
-      var preview = root.querySelector("#co-preview");
-      var out = root.querySelector("#co-out");
-
-      function run() {
-        var rgb = RF.toolkit.hexToRgb(input.value);
-        if (!rgb) {
-          preview.style.background = "transparent";
-          out.textContent = "Escreva a cor como #3b82f6 (ou 3b82f6).";
-          return;
-        }
-        var hsl = RF.toolkit.rgbToHsl(rgb.r, rgb.g, rgb.b);
-        preview.style.background = rgb.hex;
-        out.textContent =
-          rgb.hex + "\nrgb(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ")\nhsl(" + hsl.h + ", " + hsl.s + "%, " + hsl.l + "%)";
-      }
-
-      input.addEventListener("input", run);
-      run();
-    },
-  },
-
-  {
-    id: "json",
-    name: "JSON",
-    icon: "braces",
-    tagline: "Formate, minifique e descubra onde um JSON está quebrado.",
-    render: function () {
-      return (
-        '<p class="tool-title">JSON</p>' +
-        '<p class="tool-sub">Cole o conteúdo, formate com dois espaços ou deixe tudo em uma linha.</p>' +
-        '<div class="field"><label>JSON</label><textarea class="textarea" id="js-in" spellcheck="false" placeholder=\'{"ola": "mundo"}\'></textarea></div>' +
-        '<div class="chips"><button class="chip on" data-act="format">Formatar</button><button class="chip" data-act="minify">Minificar</button><button class="chip" data-act="copy">Copiar</button></div>' +
-        '<div class="out" id="js-out" style="margin-top: 12px">—</div>'
-      );
-    },
-    bind: function (root, ctx) {
-      var input = root.querySelector("#js-in");
-      var out = root.querySelector("#js-out");
-      var last = "";
-
-      function run(action) {
-        try {
-          var parsed = JSON.parse(input.value || "null");
-          last = action === "minify" ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 2);
-          out.textContent = last;
-        } catch (error) {
-          out.textContent = "JSON inválido: " + error.message;
-        }
-      }
-
-      root.querySelectorAll("[data-act]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          var action = button.getAttribute("data-act");
-          if (action === "copy") {
-            RF.toolkit.copy(last);
-            ctx.toast("JSON copiado");
+        function refresh() {
+          var value = input.value;
+          if (!value) {
+            out.textContent = "—";
             return;
           }
-          run(action);
-        });
-      });
-
-      run("format");
-    },
-  },
-
-  {
-    id: "hash",
-    name: "Resumo SHA-256",
-    icon: "shield",
-    tagline: "A impressão digital de um texto, calculada aqui dentro.",
-    render: function () {
-      return (
-        '<p class="tool-title">Resumo SHA-256</p>' +
-        '<p class="tool-sub">Útil para conferir se um texto ou uma senha não mudou no caminho.</p>' +
-        '<div class="field"><label>Texto</label><textarea class="textarea" id="hs-in" placeholder="Escreva ou cole…"></textarea></div>' +
-        '<button class="btn primary" data-act="run">Calcular SHA-256</button>' +
-        '<div class="out" id="hs-out" style="margin-top: 12px">—</div>'
-      );
-    },
-    bind: function (root, ctx) {
-      var input = root.querySelector("#hs-in");
-      var out = root.querySelector("#hs-out");
-
-      root.querySelector("[data-act]").addEventListener("click", function () {
-        if (!window.crypto || !crypto.subtle) {
-          out.textContent = "Este Windows não oferece o cálculo de resumo.";
-          return;
+          var result;
+          try {
+            result = run(value);
+          } catch (e) {
+            result = "Não foi possível calcular.";
+          }
+          out.textContent = result === "" || result == null ? "—" : result;
         }
-        crypto.subtle.digest("SHA-256", new TextEncoder().encode(input.value)).then(function (buffer) {
-          var bytes = Array.from(new Uint8Array(buffer));
-          out.textContent = bytes.map(function (byte) { return byte.toString(16).padStart(2, "0"); }).join("");
+
+        input.addEventListener("input", refresh);
+        root.querySelector("[data-copy]").addEventListener("click", function () {
+          RF.toolkit.copy(out.textContent === "—" ? "" : out.textContent);
+          ctx.toast("Resultado copiado");
         });
-      });
+        root.querySelector("[data-clear]").addEventListener("click", function () {
+          input.value = "";
+          refresh();
+          input.focus();
+        });
+        refresh();
+      },
+    };
+  }
 
-      RF.toolkit.copy("").catch(function () {
-        /* só para garantir que a cópia existe */
-      });
+  function formTool(id, name, desc, fields, action, compute) {
+    return {
+      id: id,
+      name: name,
+      desc: desc,
+      kind: "form",
+      icon: "calc",
+      fields: fields,
+      action: action,
+      compute: compute,
+      render: function () {
+        var body = fields
+          .map(function (field) {
+            var fieldId = "f-" + field.key;
+            var label = "<label>" + esc(field.label) + "</label>";
+
+            if (field.type === "select") {
+              return (
+                '<div class="field">' + label +
+                '<select class="select" id="' + fieldId + '">' +
+                field.options
+                  .map(function (option) {
+                    return (
+                      '<option value="' + esc(option) + '"' +
+                      (option === field.value ? " selected" : "") + ">" + esc(option) + "</option>"
+                    );
+                  })
+                  .join("") +
+                "</select></div>"
+              );
+            }
+
+            if (field.type === "checkbox") {
+              return (
+                '<div class="field">' + label +
+                '<button class="chip' + (field.value ? " on" : "") + '" data-check="' + field.key + '">' +
+                (field.value ? "Sim" : "Não") + "</button></div>"
+              );
+            }
+
+            var type = field.type === "date" ? "date" : field.type === "text" ? "text" : "number";
+            return (
+              '<div class="field">' + label +
+              '<input class="input" id="' + fieldId + '" type="' + type + '" value="' + esc(field.value) + '"' +
+              (field.step != null ? ' step="' + field.step + '"' : "") +
+              (field.min != null ? ' min="' + field.min + '"' : "") +
+              (field.max != null ? ' max="' + field.max + '"' : "") +
+              " /></div>"
+            );
+          })
+          .join("");
+
+        return (
+          '<p class="tool-title">' + esc(name) + "</p>" +
+          '<p class="tool-sub">' + esc(desc) + "</p>" +
+          '<div class="tool-grid">' + body + "</div>" +
+          '<div class="chips" style="margin-top: 12px">' +
+          '<button class="btn primary" data-run>' + esc(action) + "</button>" +
+          '<button class="chip" data-copy>Copiar</button>' +
+          "</div>" +
+          '<div class="out" id="f-out" style="margin-top: 12px">—</div>'
+        );
+      },
+      bind: function (root, ctx) {
+        var out = root.querySelector("#f-out");
+        var checks = {};
+
+        fields.forEach(function (field) {
+          if (field.type === "checkbox") checks[field.key] = Boolean(field.value);
+        });
+
+        root.querySelectorAll("[data-check]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            var key = button.getAttribute("data-check");
+            checks[key] = !checks[key];
+            button.classList.toggle("on", checks[key]);
+            button.textContent = checks[key] ? "Sim" : "Não";
+          });
+        });
+
+        function values() {
+          var map = {};
+          fields.forEach(function (field) {
+            if (field.type === "checkbox") {
+              map[field.key] = checks[field.key];
+              return;
+            }
+            var element = root.querySelector("#f-" + field.key);
+            map[field.key] = element ? element.value : field.value;
+          });
+          return map;
+        }
+
+        function refresh() {
+          var result;
+          try {
+            result = compute(values());
+          } catch (e) {
+            result = "Não foi possível calcular.";
+          }
+          out.textContent = result === "" || result == null ? "—" : result;
+        }
+
+        root.querySelector("[data-run]").addEventListener("click", function () {
+          refresh();
+          RF.sfx("toggle");
+        });
+        root.querySelector("[data-copy]").addEventListener("click", function () {
+          RF.toolkit.copy(out.textContent === "—" ? "" : out.textContent);
+          ctx.toast("Resultado copiado");
+        });
+
+        root.querySelectorAll(".input, .select").forEach(function (element) {
+          element.addEventListener("input", refresh);
+          element.addEventListener("change", refresh);
+        });
+
+        refresh();
+      },
+    };
+  }
+
+  function appTool(app) {
+    return {
+      id: app.id,
+      name: app.name,
+      desc: app.desc,
+      kind: "app",
+      icon: app.icon,
+      route: app.route,
+      render: function () {
+        return (
+          '<p class="tool-title">' + esc(app.name) + "</p>" +
+          '<p class="tool-sub">' + esc(app.desc) + "</p>" +
+          '<p class="note">roda em <b>' + esc(app.domain) + "</b>, com a sua conta do ResoluteFlow.</p>" +
+          '<div class="chips" style="margin-top: 12px">' +
+          '<button class="btn primary" data-app>Abrir ' + esc(app.name) + "</button>" +
+          "</div>"
+        );
+      },
+      bind: function (root, ctx) {
+        root.querySelector("[data-app]").addEventListener("click", function () {
+          ctx.newTab(RF.SITE + app.route);
+        });
+      },
+    };
+  }
+
+  /* ── os apps do sistema ────────────────────────────────────────────────── */
+
+  var APPS = [
+    { id: "app-email", name: "E-mail", desc: "Caixa de entrada, envio e lixeira com endereço @Resolute.flow.", domain: "email.Resolute", route: "/apps/email", icon: "mail" },
+    { id: "app-loja", name: "Web Store", desc: "A loja de extensões e apps do ResoluteFlow.", domain: "loja.Resolute", route: "/apps/loja", icon: "spark" },
+    { id: "app-extensoes", name: "Extensões", desc: "As extensões instaladas no seu perfil, com ligar e desligar.", domain: "extensoes.Resolute", route: "/apps/extensoes", icon: "panel" },
+    { id: "app-drive", name: "Drive", desc: "Documentos, planilhas, apresentações e pastas num lugar só.", domain: "drive.Resolute", route: "/apps/drive", icon: "folder" },
+    { id: "app-documentos", name: "Documentos", desc: "Textos com salvamento automático no seu perfil.", domain: "documentos.Resolute", route: "/apps/documentos", icon: "file" },
+    { id: "app-planilhas", name: "Planilhas", desc: "Tabelas com soma automática por coluna.", domain: "planilhas.Resolute", route: "/apps/planilhas", icon: "list" },
+    { id: "app-apresentacoes", name: "Apresentações", desc: "Slides com modo de apresentação em tela cheia.", domain: "apresentacoes.Resolute", route: "/apps/apresentacoes", icon: "image" },
+    { id: "app-agenda", name: "Agenda", desc: "Compromissos agrupados por dia, com horário e observação.", domain: "agenda.Resolute", route: "/apps/agenda", icon: "calendar" },
+    { id: "app-notas", name: "Notas", desc: "Notas rápidas em cartões coloridos.", domain: "notas.Resolute", route: "/apps/notas", icon: "edit" },
+    { id: "app-tarefas", name: "Tarefas", desc: "Lista de tarefas com prioridade, prazo e conclusão.", domain: "tarefas.Resolute", route: "/apps/tarefas", icon: "check" },
+    { id: "app-contatos", name: "Contatos", desc: "Nomes, e-mails e telefones sempre à mão.", domain: "contatos.Resolute", route: "/apps/contatos", icon: "users" },
+    { id: "app-fotos", name: "Fotos", desc: "Galeria das suas imagens, guardadas no seu perfil.", domain: "fotos.Resolute", route: "/apps/fotos", icon: "image" },
+    { id: "app-musica", name: "Música", desc: "Sua biblioteca de áudio tocando aqui dentro.", domain: "musica.Resolute", route: "/apps/musica", icon: "play" },
+  ];
+
+  /* ── os grupos, na ordem do site ───────────────────────────────────────── */
+
+  RF.toolGroups = [
+    {
+      id: "texto",
+      label: "Texto",
+      hint: "formatar, limpar, extrair",
+      icon: "text",
+      tools: [
+        textTool("maiusculas", "Maiúsculas", "Todo o texto em caixa alta.", function (t) { return t.toUpperCase(); }),
+        textTool("minusculas", "Minúsculas", "Todo o texto em caixa baixa.", function (t) { return t.toLowerCase(); }),
+        textTool("titulo", "Capitalizar título", "Primeira letra de cada palavra em maiúscula.", function (t) {
+          return t.replace(/\S+/g, function (word) {
+            return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+          });
+        }),
+        textTool("inverter", "Inverter texto", "Espelha a ordem dos caracteres.", function (t) {
+          return t.split("").reverse().join("");
+        }),
+        textTool("espacos", "Limpar espaços", "Remove espaços repetidos e sobrando nas pontas.", function (t) {
+          return t.replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").trim();
+        }),
+        textTool("vazias", "Remover linhas vazias", "Mantém apenas as linhas com conteúdo.", function (t) {
+          return t.split("\n").filter(function (line) { return line.trim(); }).join("\n");
+        }),
+        textTool("duplicadas", "Remover duplicadas", "Uma linha de cada, mantendo a primeira.", function (t) {
+          return unique(t.split("\n").map(function (line) { return line.trim(); })).join("\n");
+        }),
+        textTool("ordenar", "Ordenar linhas", "Ordem alfabética, uma linha por item.", function (t) {
+          return t.split("\n").sort(function (a, b) { return a.localeCompare(b, "pt-BR"); }).join("\n");
+        }),
+        textTool("numerar", "Numerar linhas", "Coloca um número na frente de cada linha.", function (t) {
+          return t.split("\n").map(function (line, index) { return index + 1 + ". " + line; }).join("\n");
+        }),
+        textTool("contar", "Contar texto", "Caracteres, palavras, linhas e tempo de leitura.", function (t) {
+          var words = t.trim() ? t.trim().split(/\s+/).length : 0;
+          var minutes = Math.max(1, Math.round(words / 200));
+          return [
+            "caracteres: " + t.length,
+            "sem espaços: " + t.replace(/\s/g, "").length,
+            "palavras: " + words,
+            "linhas: " + (t ? t.split("\n").length : 0),
+            "leitura: ~" + minutes + " min",
+          ].join("\n");
+        }),
+        textTool("emails", "Extrair e-mails", "Lista só os endereços de e-mail encontrados.", function (t) {
+          return unique(t.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) || []).join("\n");
+        }),
+        textTool("links", "Extrair links", "Lista só os endereços de páginas encontrados.", function (t) {
+          return unique(t.match(/https?:\/\/[^\s<>"]+/g) || []).join("\n");
+        }),
+      ],
     },
-  },
-];
+    {
+      id: "web",
+      label: "Web e código",
+      hint: "base64, url, json, slug",
+      icon: "braces",
+      tools: [
+        textTool("b64cod", "Codificar Base64", "Transforma o texto em Base64.", function (t) {
+          return RF.toolkit.toBase64(t);
+        }),
+        textTool("b64dec", "Decodificar Base64", "Volta do Base64 para o texto.", function (t) {
+          try {
+            return RF.toolkit.fromBase64(t.trim());
+          } catch (e) {
+            return "Isto não parece um Base64 válido.";
+          }
+        }),
+        textTool("urlcod", "Codificar URL", "Deixa o texto seguro para usar em endereços.", function (t) {
+          return encodeURIComponent(t);
+        }),
+        textTool("urldec", "Decodificar URL", "Desfaz a codificação de endereços.", function (t) {
+          try {
+            return decodeURIComponent(t.replace(/\+/g, " "));
+          } catch (e) {
+            return "Isto não parece uma URL codificada válida.";
+          }
+        }),
+        textTool("slug", "Gerar slug", "Endereço curto: minúsculas, sem acento e com hífens.", function (t) {
+          return t
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+        }),
+        textTool("jsonformat", "Formatar JSON", "Deixa o JSON indentado e fácil de ler.", function (t) {
+          try {
+            return JSON.stringify(JSON.parse(t), null, 2);
+          } catch (e) {
+            return "JSON inválido. Confira vírgulas e aspas.";
+          }
+        }),
+        textTool("jsonmin", "Minificar JSON", "Uma linha só, sem espaços.", function (t) {
+          try {
+            return JSON.stringify(JSON.parse(t));
+          } catch (e) {
+            return "JSON inválido. Confira vírgulas e aspas.";
+          }
+        }),
+      ],
+    },
+    {
+      id: "numeros",
+      label: "Números",
+      hint: "contas do dia a dia",
+      icon: "calc",
+      tools: [
+        formTool(
+          "porcentagem",
+          "Porcentagem",
+          "Quanto é X% e quanto sobra ou aumenta.",
+          [
+            { key: "valor", label: "Valor", type: "number", value: 250 },
+            { key: "percentual", label: "Porcentagem (%)", type: "number", value: 15 },
+          ],
+          "Calcular",
+          function (values) {
+            var value = num(values.valor);
+            var percent = num(values.percentual);
+            var part = (value * percent) / 100;
+            return [
+              dec(percent) + "% de " + dec(value) + " = " + dec(part),
+              "com aumento = " + dec(value + part),
+              "com desconto = " + dec(value - part),
+            ].join("\n");
+          }
+        ),
+        formTool(
+          "regra3",
+          "Regra de três",
+          "Resolve proporções: se A está para B, C está para…",
+          [
+            { key: "a", label: "A", type: "number", value: 8 },
+            { key: "b", label: "B", type: "number", value: 24 },
+            { key: "c", label: "C", type: "number", value: 15 },
+          ],
+          "Calcular",
+          function (values) {
+            var a = num(values.a);
+            if (!a) return "O valor de A não pode ser zero.";
+            return dec(values.b) + " × " + dec(values.c) + " ÷ " + dec(a) + " = " + dec((num(values.b) * num(values.c)) / a, 4);
+          }
+        ),
+        formTool(
+          "juros",
+          "Juros compostos",
+          "Quanto o dinheiro vira com juros por mês.",
+          [
+            { key: "capital", label: "Capital inicial (R$)", type: "number", value: 1000 },
+            { key: "taxa", label: "Juros ao mês (%)", type: "number", value: 1 },
+            { key: "meses", label: "Meses", type: "number", value: 12 },
+          ],
+          "Calcular",
+          function (values) {
+            var capital = num(values.capital);
+            var rate = num(values.taxa) / 100;
+            var months = Math.max(0, num(values.meses));
+            var total = capital * Math.pow(1 + rate, months);
+            return [
+              "montante final: " + money(total),
+              "juros ganhos: " + money(total - capital),
+              "em " + months + " meses a " + dec(values.taxa) + "% ao mês",
+            ].join("\n");
+          }
+        ),
+        formTool(
+          "imc",
+          "IMC",
+          "Índice de massa corporal e faixa.",
+          [
+            { key: "peso", label: "Peso (kg)", type: "number", value: 75 },
+            { key: "altura", label: "Altura (m)", type: "number", value: 1.75, step: 0.01 },
+          ],
+          "Calcular",
+          function (values) {
+            var weight = num(values.peso);
+            var height = num(values.altura);
+            if (!height) return "Informe a altura em metros (ex.: 1,75).";
+            var imc = weight / (height * height);
+            var faixa = imc < 18.5 ? "abaixo do peso" : imc < 25 ? "peso normal" : imc < 30 ? "sobrepeso" : "obesidade";
+            return "IMC " + dec(imc, 1) + " · " + faixa;
+          }
+        ),
+        formTool(
+          "conta",
+          "Dividir a conta",
+          "Quanto cada pessoa paga, com gorjeta.",
+          [
+            { key: "total", label: "Total (R$)", type: "number", value: 180 },
+            { key: "pessoas", label: "Pessoas", type: "number", value: 4 },
+            { key: "gorjeta", label: "Gorjeta (%)", type: "number", value: 10 },
+          ],
+          "Calcular",
+          function (values) {
+            var total = num(values.total);
+            var people = Math.max(1, Math.round(num(values.pessoas, 1)));
+            var tip = num(values.gorjeta) / 100;
+            var withTip = total * (1 + tip);
+            return [
+              "total com gorjeta: " + money(withTip),
+              "por pessoa: " + money(withTip / people),
+              "gorjeta: " + money(total * tip),
+            ].join("\n");
+          }
+        ),
+        formTool(
+          "comprimento",
+          "Converter comprimento",
+          "Milímetros, metros, milhas, pés e polegadas.",
+          [
+            { key: "valor", label: "Valor", type: "number", value: 1 },
+            { key: "de", label: "De", type: "select", value: "km", options: Object.keys(LENGTHS) },
+            { key: "para", label: "Para", type: "select", value: "m", options: Object.keys(LENGTHS) },
+          ],
+          "Converter",
+          function (values) {
+            return dec(values.valor, 4) + " " + values.de + " = " +
+              dec(convert(num(values.valor), values.de, values.para, LENGTHS), 6) + " " + values.para;
+          }
+        ),
+        formTool(
+          "massa",
+          "Converter massa",
+          "Quilos, gramas, toneladas, libras e onças.",
+          [
+            { key: "valor", label: "Valor", type: "number", value: 1 },
+            { key: "de", label: "De", type: "select", value: "kg", options: Object.keys(MASSES) },
+            { key: "para", label: "Para", type: "select", value: "g", options: Object.keys(MASSES) },
+          ],
+          "Converter",
+          function (values) {
+            return dec(values.valor, 4) + " " + values.de + " = " +
+              dec(convert(num(values.valor), values.de, values.para, MASSES), 6) + " " + values.para;
+          }
+        ),
+        formTool(
+          "temperatura",
+          "Converter temperatura",
+          "Celsius, Fahrenheit e Kelvin.",
+          [
+            { key: "valor", label: "Valor", type: "number", value: 30 },
+            { key: "de", label: "De", type: "select", value: "celsius", options: Object.keys(TEMPS) },
+            { key: "para", label: "Para", type: "select", value: "fahrenheit", options: Object.keys(TEMPS) },
+          ],
+          "Converter",
+          function (values) {
+            var value = num(values.valor);
+            var celsius =
+              values.de === "fahrenheit" ? ((value - 32) * 5) / 9 : values.de === "kelvin" ? value - 273.15 : value;
+            var result =
+              values.para === "fahrenheit" ? (celsius * 9) / 5 + 32 : values.para === "kelvin" ? celsius + 273.15 : celsius;
+            return dec(value) + " " + TEMPS[values.de] + " = " + dec(result) + " " + TEMPS[values.para];
+          }
+        ),
+        formTool(
+          "idade",
+          "Calcular idade",
+          "Idade em anos, meses e dias.",
+          [{ key: "nascimento", label: "Data de nascimento", type: "date", value: "2000-01-01" }],
+          "Calcular",
+          function (values) {
+            var born = new Date(values.nascimento);
+            if (isNaN(born.getTime())) return "Escolha uma data válida.";
+            var now = new Date();
+            var years = now.getFullYear() - born.getFullYear();
+            var months = now.getMonth() - born.getMonth();
+            var days = now.getDate() - born.getDate();
+            if (days < 0) {
+              months -= 1;
+              days += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+            }
+            if (months < 0) {
+              years -= 1;
+              months += 12;
+            }
+            var totalDays = Math.floor((now - born) / 86400000);
+            return years + " anos, " + months + " meses e " + days + " dias\ntotal de " + totalDays + " dias";
+          }
+        ),
+        formTool(
+          "datas",
+          "Diferença entre datas",
+          "Quantos dias, semanas e meses entre duas datas.",
+          [
+            { key: "inicio", label: "Data inicial", type: "date", value: "2026-01-01" },
+            { key: "fim", label: "Data final", type: "date", value: "2026-12-31" },
+          ],
+          "Calcular",
+          function (values) {
+            var start = new Date(values.inicio);
+            var end = new Date(values.fim);
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) return "Escolha as duas datas.";
+            var days = Math.abs(Math.round((end - start) / 86400000));
+            return [days + " dias", dec(days / 7, 1) + " semanas", dec(days / 30.44, 1) + " meses"].join("\n");
+          }
+        ),
+      ],
+    },
+    {
+      id: "geradores",
+      label: "Geradores",
+      hint: "senhas, sorteios e cores",
+      icon: "spark",
+      tools: [
+        formTool(
+          "senha",
+          "Gerador de senha",
+          "Senha forte na hora, sem enviar nada para fora.",
+          [
+            { key: "tamanho", label: "Tamanho", type: "number", value: 18, min: 6, max: 64 },
+            { key: "simbolos", label: "Incluir símbolos", type: "checkbox", value: true },
+          ],
+          "Gerar senha",
+          function (values) {
+            var size = Math.min(64, Math.max(6, Math.round(num(values.tamanho, 18))));
+            return RF.toolkit.randomPassword(size, true, true, Boolean(values.simbolos));
+          }
+        ),
+        formTool("uuid", "Gerador de UUID", "Identificador único versão 4.", [], "Gerar UUID", function () {
+          if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+          return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (char) {
+            var random = (Math.random() * 16) | 0;
+            var value = char === "x" ? random : (random & 0x3) | 0x8;
+            return value.toString(16);
+          });
+        }),
+        formTool(
+          "aleatorio",
+          "Número aleatório",
+          "Sorteia um número inteiro no intervalo.",
+          [
+            { key: "min", label: "Mínimo", type: "number", value: 1 },
+            { key: "max", label: "Máximo", type: "number", value: 100 },
+          ],
+          "Sortear",
+          function (values) {
+            var min = Math.ceil(num(values.min, 1));
+            var max = Math.floor(num(values.max, 100));
+            if (max < min) return "O máximo precisa ser maior que o mínimo.";
+            return String(Math.floor(Math.random() * (max - min + 1)) + min);
+          }
+        ),
+        formTool(
+          "dado",
+          "Rolar dados",
+          "Dados de vários lados, com soma.",
+          [
+            { key: "lados", label: "Lados", type: "number", value: 6, min: 2, max: 100 },
+            { key: "quantidade", label: "Quantos dados", type: "number", value: 2, min: 1, max: 20 },
+          ],
+          "Rolar",
+          function (values) {
+            var sides = Math.max(2, Math.round(num(values.lados, 6)));
+            var count = Math.min(20, Math.max(1, Math.round(num(values.quantidade, 1))));
+            var rolls = [];
+            var total = 0;
+            for (var i = 0; i < count; i++) {
+              var roll = Math.floor(Math.random() * sides) + 1;
+              rolls.push(roll);
+              total += roll;
+            }
+            return rolls.join(" + ") + " = " + total;
+          }
+        ),
+        formTool("moeda", "Cara ou coroa", "Uma jogada, sem enrolação.", [], "Jogar", function () {
+          return Math.random() < 0.5 ? "Cara" : "Coroa";
+        }),
+        formTool(
+          "sorteio",
+          "Sortear nome",
+          "Escolhe um item da sua lista.",
+          [{ key: "lista", label: "Itens separados por vírgula", type: "text", value: "Ana, Bruno, Carla, Diego" }],
+          "Sortear",
+          function (values) {
+            var items = String(values.lista || "")
+              .split(",")
+              .map(function (item) { return item.trim(); })
+              .filter(Boolean);
+            if (!items.length) return "Escreva pelo menos dois itens.";
+            return items[Math.floor(Math.random() * items.length)];
+          }
+        ),
+        formTool("paleta", "Paleta de cores", "Cinco cores que combinam, prontas para copiar.", [], "Gerar paleta", function () {
+          var hue = Math.floor(Math.random() * 360);
+          var colors = [];
+          for (var i = 0; i < 5; i++) {
+            colors.push(hslToHex((hue + i * 22) % 360, 68, Math.min(78, 42 + i * 7)));
+          }
+          return colors.join("  ");
+        }),
+      ],
+    },
+    {
+      id: "sistema",
+      label: "Sistema",
+      hint: "apps do navegador",
+      icon: "panel",
+      tools: APPS.map(appTool),
+    },
+  ];
 
-RF.toolById = function (id) {
-  for (var i = 0; i < RF.tools.length; i++) if (RF.tools[i].id === id) return RF.tools[i];
-  return RF.tools[0];
-};
+  RF.tools = RF.toolGroups.reduce(function (all, group) {
+    return all.concat(
+      group.tools.map(function (tool) {
+        tool.group = group.id;
+        tool.groupLabel = group.label;
+        return tool;
+      })
+    );
+  }, []);
+
+  RF.toolById = function (id) {
+    for (var i = 0; i < RF.tools.length; i++) if (RF.tools[i].id === id) return RF.tools[i];
+    return RF.tools[0];
+  };
+
+  /* as mesmas ferramentas rápidas da nova aba do site, na mesma ordem */
+  RF.quickTools = ["senha", "contar", "porcentagem", "jsonformat", "sorteio", "temperatura", "uuid", "slug"]
+    .map(function (id) { return RF.toolById(id); })
+    .filter(Boolean);
+})();

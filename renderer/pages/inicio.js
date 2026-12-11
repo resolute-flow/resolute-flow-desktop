@@ -108,15 +108,16 @@
           .join("") +
         "</div>";
 
+      /* as ferramentas rápidas, na mesma ordem da nova aba do site */
       var toolsBody =
-        '<div class="corner-actions">' +
-        RF.tools
-          .slice(0, 5)
+        '<div class="quick-tools">' +
+        RF.quickTools
           .map(function (tool) {
             return (
-              '<button class="corner-btn" data-tool="' + tool.id + '">' +
-              RF.icon(tool.icon, 14) +
-              " " + RF.ui.esc(tool.name) +
+              '<button class="quick-tool" data-tool="' + tool.id + '">' +
+              '<span class="qt-dot"></span>' +
+              '<span class="qt-text"><b>' + RF.ui.esc(tool.name) + "</b>" +
+              "<small>" + RF.ui.esc(tool.desc) + "</small></span>" +
               "</button>"
             );
           })

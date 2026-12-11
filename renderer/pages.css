@@ -1238,3 +1238,68 @@
 [data-fx="off"] .hero::before {
   opacity: 0.4;
 }
+
+/* ══ grupos das ferramentas e ferramentas rápidas ═════════════════════════ */
+
+.tool-group {
+  margin: 8px 0 2px;
+  padding: 0 10px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: hsl(var(--text-3));
+}
+.tool-group:first-child {
+  margin-top: 2px;
+}
+
+.quick-tools {
+  display: grid;
+  gap: 2px;
+}
+.quick-tool {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.quick-tool:hover {
+  background: hsl(0 0% 100% / 0.05);
+}
+.qt-dot {
+  width: 4px;
+  height: 4px;
+  margin-top: 7px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: hsl(var(--primary) / 0.6);
+}
+.quick-tool:hover .qt-dot {
+  background: hsl(var(--primary));
+}
+.qt-text {
+  display: grid;
+  min-width: 0;
+}
+.qt-text b {
+  font-size: 12px;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qt-text small {
+  font-size: 10px;
+  color: hsl(var(--text-3));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

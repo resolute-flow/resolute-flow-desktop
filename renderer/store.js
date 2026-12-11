@@ -11,7 +11,14 @@ RF.RELEASE_EXE = RF.RELEASE + "/download/ResoluteFlow.exe";
 RF.AUTHORIZE = RF.SITE + "/id/autorizar?domain=" + RF.DOMAIN + "&state=desktop";
 
 /* os painéis que só o site desenha: a aba abre a página real, com a sessão do site */
-RF.sitePages = { admin: "/admin", owner: "/owner" };
+RF.sitePages = {
+  perfil: "/perfil",
+  id: "/id",
+  editor: "/editor",
+  atalhos: "/atalhos",
+  admin: "/admin",
+  owner: "/owner",
+};
 
 RF.store = (function () {
   var KEYS = { history: "rf.history", favorites: "rf.favorites", settings: "rf.settings" };
