@@ -1,7 +1,7 @@
-/* A moldura do navegador: trilho, abas, barra de endereço, sugestões, menu e a
-   página interna da aba ativa — com o mesmo desenho e as mesmas medidas do
-   site. O processo principal cuida das páginas de fora (BrowserView), da conta
-   do site e dos downloads. */
+/* A moldura do navegador, com as mesmas peças e as mesmas medidas do site:
+   trilho, abas, barra de endereço, barra de status, sugestões, menu e a página
+   interna da aba ativa. As páginas de fora são desenhadas pelo Chromium do
+   Electron, numa área que este arquivo mede e informa ao processo principal. */
 (function () {
   var bridge = window.rf || {};
 
@@ -24,9 +24,12 @@
   var pageEl = document.getElementById("page");
   var tabsEl = document.getElementById("tabs");
   var address = document.getElementById("address");
+  var addressWrap = document.getElementById("address-wrap");
+  var addressMark = document.getElementById("address-mark");
   var toolbarEl = document.getElementById("toolbar");
   var railEl = document.getElementById("rail");
   var frameEl = document.querySelector(".frame");
+  var slotEl = document.getElementById("view-slot");
   var suggestEl = document.getElementById("suggest");
   var menuEl = document.getElementById("menu");
   var toastEl = document.getElementById("toast");
@@ -34,7 +37,6 @@
   var backBtn = document.getElementById("back");
   var forwardBtn = document.getElementById("forward");
   var reloadBtn = document.getElementById("reload");
-  var addressMark = document.getElementById("address-mark");
   var menuBtn = document.getElementById("menu-btn");
   var accountBtn = document.getElementById("account-btn");
   var accountAvatar = document.getElementById("account-avatar");
@@ -42,6 +44,12 @@
   var railAccount = document.getElementById("rail-account");
   var railLogout = document.getElementById("rail-logout");
   var dlBadge = document.getElementById("dl-badge");
+  var statusLabel = document.getElementById("status-label");
+  var statusDot = document.getElementById("status-dot");
+  var statusTabs = document.getElementById("status-tabs");
+  var statusClock = document.getElementById("status-clock");
+  var soundBtn = document.getElementById("sound-btn");
+  var fxBtn = document.getElementById("fx-btn");
 
   /* ── estado da aba ─────────────────────────────────────────────────── */
 
@@ -70,7 +78,7 @@
   function applySettings() {
     var current = RF.store.settings();
     document.documentElement.setAttribute("data-accent", current.accent || "azul");
-    document.documentElement.setAttribute("data-fx", current.fx === false ? "off" : "on");
+    RF.fx.apply();
   }
 
   function toast(message) {
@@ -160,33 +168,59 @@
     address.select();
   }
 
-  /* ── abas ──────────────────────────────────────────────────────────── */
+  /* ── favicon de verdade, com a mesma corrente do site ──────────────── */
 
-  function dotNode() {
-    var dot = document.createElement("span");
-    dot.className = "dot";
-    dot.textContent = "•";
-    return dot;
+  function faviconNode(host, size) {
+    var plate = document.createElement("span");
+    plate.className = "favicon";
+    if (size) {
+      plate.style.width = size + "px";
+      plate.style.height = size + "px";
+    }
+    plate.textContent = (host || "•").charAt(0);
+
+    if (!host) return plate;
+
+    var sources = [
+      "https://www.google.com/s2/favicons?domain=" + host + "&sz=64",
+      "https://icons.duckduckgo.com/ip3/" + host + ".ico",
+    ];
+
+    var index = 0;
+    function attempt() {
+      if (index >= sources.length) return;
+      var img = new Image();
+      img.alt = "";
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("load", function () {
+        img.classList.add("loaded");
+      });
+      img.addEventListener("error", function () {
+        img.remove();
+        index += 1;
+        attempt();
+      });
+      img.src = sources[index];
+      plate.appendChild(img);
+    }
+    attempt();
+    return plate;
   }
+
+  /* ── abas ──────────────────────────────────────────────────────────── */
 
   function tabGlyph(tab) {
     if (tab.kind === "internal") {
       var glyph = document.createElement("span");
-      glyph.className = "tab-glyph";
       glyph.innerHTML = RF.icon(RF.pageIcon(pageKeyOf(tab)), 14);
       return glyph.firstChild;
     }
-    if (tab.favicon && !tab.loading) {
-      var img = new Image();
-      img.className = "favicon";
-      img.alt = "";
-      img.src = tab.favicon;
-      img.addEventListener("error", function () {
-        if (img.parentNode) img.parentNode.replaceChild(dotNode(), img);
-      });
-      return img;
-    }
-    return dotNode();
+    if (tab.kind === "web") return faviconNode(RF.host(tab.url), 15);
+    var dot = document.createElement("span");
+    dot.className = "dot";
+    dot.textContent = "•";
+    return dot;
   }
 
   function renderTabs() {
@@ -204,13 +238,14 @@
         seam.className = "seam";
         item.appendChild(seam);
         var sheen = document.createElement("span");
-        sheen.className = "sheen";
+        sheen.className = "rf-sheen";
         item.appendChild(sheen);
       }
 
       var main = document.createElement("button");
       main.type = "button";
       main.className = "tab-main";
+      main.setAttribute("data-sfx", "tabSwitch");
       var label = document.createElement("span");
       label.className = "label";
       label.textContent = tabTitle(tab);
@@ -225,6 +260,7 @@
       close.className = "x";
       close.title = "Fechar aba (Ctrl+W)";
       close.setAttribute("aria-label", "Fechar aba");
+      close.setAttribute("data-sfx", "close");
       close.innerHTML = RF.icon("close", 12);
       close.addEventListener("click", function (event) {
         event.stopPropagation();
@@ -243,6 +279,8 @@
     tabsEl.textContent = "";
     tabsEl.appendChild(frag);
   }
+
+  /* ── conta ─────────────────────────────────────────────────────────── */
 
   function renderAccount() {
     var account = state.account || {};
@@ -264,8 +302,10 @@
     var active = (state.downloads || []).some(function (item) {
       return item.state === "progressing";
     });
-    dlBadge.hidden = !active;
+    if (dlBadge) dlBadge.hidden = !active;
   }
+
+  /* ── moldura ───────────────────────────────────────────────────────── */
 
   function renderChrome() {
     var tab = activeTab();
@@ -273,24 +313,33 @@
 
     backBtn.disabled = !tab || !tab.canBack;
     forwardBtn.disabled = !tab || !tab.canForward;
-    reloadBtn.innerHTML = RF.icon(tab && tab.loading ? "close" : "reload", 14);
+    reloadBtn.innerHTML = RF.icon(tab && tab.loading ? "close" : "refresh", 16);
     reloadBtn.title = tab && tab.loading ? "Parar" : "Recarregar (F5)";
 
     var internal = tab && tab.kind === "internal";
     var key = pageKeyOf(tab);
-    addressMark.innerHTML = internal
-      ? RF.icon(RF.pageIcon(key), 15)
-      : RF.icon(tab && /^https:/i.test(tab.url || "") ? "shield" : "lock", 15);
+    var url = tab && tab.kind === "web" ? tab.url || "" : "";
+    var secure = !url || /^https:/i.test(url);
 
-    var url = tab && tab.kind === "web" ? tab.url : "";
+    addressMark.classList.toggle("plain", !internal && !secure);
+    if (internal) {
+      addressMark.innerHTML = RF.icon(key === "site" ? "verified" : "globe", 14);
+    } else if (url) {
+      addressMark.innerHTML = RF.icon(secure ? "shield" : "shieldOff", 14);
+    } else {
+      addressMark.innerHTML = RF.icon("globe", 14);
+    }
+
     var saved = url ? RF.store.isFavorite(url) : false;
     starBtn.classList.toggle("on", saved);
     starBtn.disabled = !url;
     starBtn.style.opacity = url ? "1" : "0.32";
-    starBtn.title = saved ? "Remover dos favoritos" : "Guardar nos favoritos";
+    starBtn.innerHTML = RF.icon("star", 14, { fill: saved });
+    starBtn.title = saved ? "Remover dos favoritos" : "Adicionar aos favoritos";
 
     document.title = (tab ? tabTitle(tab) : "ResoluteFlow") + " — ResoluteFlow";
 
+    /* trilho */
     Array.prototype.forEach.call(railEl.querySelectorAll(".rail-btn[data-page]"), function (button) {
       var on = internal && button.getAttribute("data-page") === key;
       button.classList.toggle("on", on);
@@ -304,7 +353,28 @@
       }
     });
 
+    /* barra de status */
+    var host = url ? RF.host(url) : "";
+    var label = url
+      ? (host || "página") + (secure ? " · seguro" : " · sem cadeado")
+      : key === "site"
+        ? (tab.name || "site") + ".resolute · verificado"
+        : key + " · resoluteflow";
+    statusLabel.textContent = label;
+    statusDot.classList.toggle("plain", Boolean(url) && !secure);
+    statusTabs.textContent = state.tabs.length + (state.tabs.length === 1 ? " aba" : " abas");
+
     renderAccount();
+    renderPrefs();
+  }
+
+  function renderPrefs() {
+    var sound = RF.sound.enabled();
+    var fx = RF.fxPrefs.enabled();
+    soundBtn.innerHTML = RF.icon(sound ? "volume" : "volumeOff", 13);
+    soundBtn.classList.toggle("on", sound);
+    fxBtn.innerHTML = RF.icon("spark", 13);
+    fxBtn.classList.toggle("on", fx);
   }
 
   /* ── página interna ────────────────────────────────────────────────── */
@@ -333,18 +403,22 @@
     currentKey = key;
   }
 
-  /* ── medidas para o BrowserView ────────────────────────────────────── */
+  /* ── a área reservada ao Chromium: medida e informada ──────────────── */
 
-  var lastTop = 0;
-  var lastLeft = 0;
+  var lastRect = null;
   function measure() {
-    var top = Math.round(toolbarEl.getBoundingClientRect().bottom);
-    var left = Math.round(railEl.getBoundingClientRect().width);
-    if (top && (top !== lastTop || left !== lastLeft)) {
-      lastTop = top;
-      lastLeft = left;
-      bridge.metrics({ top: top, left: left });
-    }
+    var rect = slotEl.getBoundingClientRect();
+    var next = {
+      top: Math.round(rect.top),
+      left: Math.round(rect.left),
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+    };
+    if (next.width <= 0 || next.height <= 0) return;
+    if (lastRect && next.top === lastRect.top && next.left === lastRect.left &&
+        next.width === lastRect.width && next.height === lastRect.height) return;
+    lastRect = next;
+    bridge.metrics(next);
   }
 
   /* ── sugestões ─────────────────────────────────────────────────────── */
@@ -422,7 +496,7 @@
       })
       .join("");
 
-    var rect = address.getBoundingClientRect();
+    var rect = addressWrap.getBoundingClientRect();
     var stage = frameEl.getBoundingClientRect();
     suggestEl.style.top = Math.round(rect.bottom - stage.top + 8) + "px";
     suggestEl.style.left = Math.round(rect.left - stage.left) + "px";
@@ -456,21 +530,21 @@
     var tab = activeTab();
     var items = [
       { action: "newtab", icon: "plus", label: "Nova aba", key: "Ctrl T" },
-      { action: "diretorio", icon: "globe", label: "Diretório de sites" },
-      { action: "ferramentas", icon: "spark", label: "Ferramentas" },
+      { action: "diretorio", icon: "compass", label: "Diretório de sites" },
+      { action: "ferramentas", icon: "wrench", label: "Ferramentas" },
       { action: "historico", icon: "history", label: "Histórico" },
       { action: "favoritos", icon: "star", label: "Favoritos" },
       { action: "downloads", icon: "download", label: "Downloads" },
       { sep: true },
-      { action: "conta", icon: "user", label: "Sua conta" },
-      { action: "configuracoes", icon: "settings", label: "Configurações" },
+      { action: "conta", icon: "profile", label: "Sua conta" },
+      { action: "configuracoes", icon: "tune", label: "Configurações" },
       { action: "sobre", icon: "info", label: "Sobre o ResoluteFlow" },
       { sep: true },
       { action: "site", icon: "globe", label: "Abrir o site do ResoluteFlow" },
       { action: "download", icon: "download", label: "Baixar o App" },
     ];
     if (tab && tab.kind === "web") {
-      items.push({ action: "devtools", icon: "braces", label: "Ferramentas do desenvolvedor", key: "F12" });
+      items.push({ action: "devtools", icon: "terminal", label: "Ferramentas do desenvolvedor", key: "F12" });
     }
     items.push({ sep: true }, { action: "close", icon: "close", label: "Fechar aba", key: "Ctrl W" });
     return items;
@@ -554,11 +628,17 @@
 
   address.addEventListener("focus", function () {
     typing = true;
+    addressWrap.classList.add("focused");
     address.select();
+    RF.sfx("focus");
   });
-  address.addEventListener("input", showSuggest);
+  address.addEventListener("input", function () {
+    RF.sfx("type");
+    showSuggest();
+  });
   address.addEventListener("blur", function () {
     typing = false;
+    addressWrap.classList.remove("focused");
     setTimeout(hideSuggest, 120);
     var tab = activeTab();
     address.value = tabAddress(tab);
@@ -628,16 +708,37 @@
   });
   starBtn.addEventListener("click", function () {
     var tab = activeTab();
-    if (!tab || tab.kind !== "web" || !tab.url) return;
+    if (!tab || tab.kind !== "web" || !tab.url) {
+      bridge.goPage("favoritos");
+      return;
+    }
     var saved = RF.store.toggleFavorite({ url: tab.url, title: tab.title || RF.host(tab.url) });
     renderChrome();
     toast(saved ? "Guardado nos favoritos" : "Removido dos favoritos");
     if (pageKeyOf(tab) === "favoritos") renderPage(true);
   });
 
+  soundBtn.addEventListener("click", function () {
+    var next = !RF.sound.enabled();
+    RF.sound.set(next);
+    renderPrefs();
+    if (next) RF.sfx("on");
+  });
+  fxBtn.addEventListener("click", function () {
+    var next = !RF.fxPrefs.enabled();
+    RF.fxPrefs.set(next);
+    RF.fx.apply();
+    renderPrefs();
+    RF.sfx("toggle");
+  });
+
   railEl.addEventListener("click", function (event) {
     var target = event.target.closest("[data-page]");
     if (!target) return;
+    if (target.id === "rail-account") {
+      bridge.goPage("conta");
+      return;
+    }
     bridge.goPage(target.getAttribute("data-page"));
   });
 
@@ -707,22 +808,25 @@
   /* ── início ────────────────────────────────────────────────────────── */
 
   applySettings();
-  document.getElementById("rail-mark").innerHTML = RF.mark(30);
+  RF.fx.mount();
+
+  document.getElementById("rail-mark").innerHTML = RF.mark(40);
   document.getElementById("private-glyph").innerHTML = RF.icon("ghost", 15);
   document.getElementById("palette-btn").innerHTML = RF.icon("command", 14);
   document.getElementById("fullscreen-btn").innerHTML = RF.icon("square", 13);
   document.getElementById("close-tab").innerHTML = RF.icon("close", 14);
   document.getElementById("new-tab").innerHTML = RF.icon("plus", 16);
   document.getElementById("library-btn").innerHTML = RF.icon("bookmark", 16);
-  menuBtn.innerHTML = RF.icon("menu", 16);
+  menuBtn.innerHTML = RF.icon("more", 16);
   document.getElementById("account-caret").innerHTML = RF.icon("chevron", 12);
   railLogout.innerHTML = RF.icon("logout", 14);
   backBtn.innerHTML = RF.icon("back", 16);
   forwardBtn.innerHTML = RF.icon("forward", 16);
-  reloadBtn.innerHTML = RF.icon("reload", 14);
+  reloadBtn.innerHTML = RF.icon("refresh", 16);
   document.getElementById("home").innerHTML = RF.icon("home", 15);
   starBtn.innerHTML = RF.icon("star", 14);
-  addressMark.innerHTML = RF.icon("home", 15);
+  addressMark.innerHTML = RF.icon("globe", 14);
+  statusDot.classList.add("rf-dot");
 
   Array.prototype.forEach.call(document.querySelectorAll(".rail-btn[data-icon]"), function (button) {
     button.insertAdjacentHTML(
@@ -733,9 +837,17 @@
   });
 
   renderAccount();
+  renderPrefs();
+
+  function tickClock() {
+    statusClock.textContent = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  }
+  tickClock();
+  setInterval(tickClock, 20000);
 
   window.addEventListener("resize", measure);
-  if (window.ResizeObserver) new ResizeObserver(measure).observe(toolbarEl);
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(slotEl);
+  window.addEventListener("rf:prefs", renderPrefs);
 
   measure();
   bridge.ready();

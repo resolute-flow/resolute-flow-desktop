@@ -2,6 +2,14 @@
    cabeçalho com etiqueta, título e resumo; seções em letra monoespaçada;
    cartões, listas, painéis e campos com os mesmos raios e espaçamentos. */
 
+/* resposta rápida da busca: uma tira compacta logo abaixo do campo */
+.quick {
+  position: relative;
+  z-index: 2;
+  max-width: 640px;
+  margin: 14px auto 0;
+}
+
 .page-in {
   position: relative;
   max-width: 1240px;

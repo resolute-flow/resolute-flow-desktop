@@ -1,101 +1,158 @@
-/* Os ícones do navegador, desenhados aqui dentro. Nada de biblioteca externa:
-   cada traço é nosso, no mesmo estilo (24x24, traço 1.7, pontas redondas). */
-window.RF = window.RF || {};
+/* Os ícones do ResoluteFlow, desenhados na mesma malha de 24px do site:
+   traço 1,7, cantos arredondados, sem preenchimento. Cada nome aqui é o mesmo
+   glifo que a interface do site usa — nada de ícone genérico. */
+(function () {
+  var RF = (window.RF = window.RF || {});
 
-RF.icons = {
-  home: '<path d="M4 11.6 12 5l8 6.6"/><path d="M6.6 10.6V19h10.8v-8.4"/>',
-  grid: '<rect x="3.6" y="3.6" width="7" height="7" rx="1.8"/><rect x="13.4" y="3.6" width="7" height="7" rx="1.8"/><rect x="3.6" y="13.4" width="7" height="7" rx="1.8"/><rect x="13.4" y="13.4" width="7" height="7" rx="1.8"/>',
-  tools: '<path d="M15.2 6.4a3.7 3.7 0 0 1 4.9 4.9L10.6 20.8a2.6 2.6 0 0 1-3.7-3.7z"/><path d="m8.6 15.6-2.2-2.2"/>',
-  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.4V12l3.2 2"/>',
-  star: '<path d="m12 4.2 2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.7-5 2.7 1-5.6-4.1-4 5.6-.8z"/>',
-  download: '<path d="M12 4v10.4"/><path d="m7.4 10.4 4.6 4.2 4.6-4.2"/><path d="M5 19.2h14"/>',
-  settings:
-    '<circle cx="12" cy="12" r="3"/><path d="M12 3.4v2.2M12 18.4v2.2M4.6 7.6l1.9 1.1M17.5 15.3l1.9 1.1M4.6 16.4l1.9-1.1M17.5 8.7l1.9-1.1"/>',
-  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.4"/><circle cx="12" cy="7.9" r="1" fill="currentColor" stroke="none"/>',
-  user: '<circle cx="12" cy="8.4" r="3.6"/><path d="M5.2 20c.8-3.6 3.6-5.4 6.8-5.4s6 1.8 6.8 5.4"/>',
-  search: '<circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.2 4.2"/>',
-  globe:
-    '<circle cx="12" cy="12" r="8.5"/><path d="M3.7 9.6h16.6M3.7 14.4h16.6"/><path d="M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5S14.4 18.2 12 20.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5z"/>',
-  lock: '<rect x="5" y="10.4" width="14" height="9.6" rx="2.4"/><path d="M8.6 10.4V8a3.4 3.4 0 0 1 6.8 0v2.4"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  close: '<path d="M6 6l12 12M18 6 6 18"/>',
-  back: '<path d="M15 5 8 12l7 7"/>',
-  forward: '<path d="m9 5 7 7-7 7"/>',
-  reload: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/>',
-  menu: '<circle cx="12" cy="5.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor" stroke="none"/>',
-  trash: '<path d="M4.6 7h14.8"/><path d="M9.6 7V5.2h4.8V7"/><path d="m6.6 7 .9 12.3h9l.9-12.3"/><path d="M10.6 10.6v6M13.4 10.6v6"/>',
-  external: '<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.4V19H5V6h4.6"/>',
-  copy: '<rect x="8.6" y="8.6" width="10.8" height="10.8" rx="2"/><path d="M15.4 5.6H6.6A1.6 1.6 0 0 0 5 7.2v8.8"/>',
-  check: '<path d="m5 12.6 4.6 4.4L19 7.6"/>',
-  chevron: '<path d="m9.5 6 6 6-6 6"/>',
-  calc: '<rect x="5" y="3.6" width="14" height="16.8" rx="2.6"/><path d="M8.6 8.2h6.8"/><path d="M9 12.2h.02M12 12.2h.02M15 12.2h.02M9 15.6h.02M12 15.6h.02M15 15.6h.02M9 18.4h.02M12 18.4h.02M15 18.4h.02"/>',
-  text: '<path d="M5 6.4h14M5 11.2h14M5 16h8.6"/>',
-  key: '<circle cx="8.6" cy="12" r="3.4"/><path d="M12 12h8"/><path d="M17.2 12v2.8M20 12v2"/>',
-  palette:
-    '<path d="M12 3.6a8.4 8.4 0 1 0 0 16.8c1.4 0 2-1 2-1.9 0-1.6-1.6-1.6-1.6-3 0-1 .8-1.8 2-1.8h1.6c2 0 3.4-1.4 3.4-3.3 0-3.7-3.3-6.8-7.4-6.8z"/><circle cx="8" cy="9.6" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="7.6" r=".9" fill="currentColor" stroke="none"/><circle cx="15.6" cy="9.4" r=".9" fill="currentColor" stroke="none"/>',
-  braces:
-    '<path d="M9.4 4.6C6.8 4.6 7.4 8 7.4 9.5S6.4 12 5.2 12s2.2.5 2.2 2.5-.6 4.9 2 4.9"/><path d="M14.6 4.6c2.6 0 2 3.4 2 4.9s1 2.5 2.2 2.5-2.2.5-2.2 2.5.6 4.9-2 4.9"/>',
-  hash: '<path d="M9.6 4 7.4 20M16.6 4l-2.2 16M4.4 9h15.2M3.6 15h15.2"/>',
-  ruler: '<path d="m4 15.2 11.2-11.2 5 5L9 20.2z"/><path d="m8.4 10.8 2 2M11.6 7.6l2 2M5.2 14l2 2"/>',
-  folder: '<path d="M4 7.6h5l1.6 2H20v8.8H4z"/>',
-  file: '<path d="M7 4h7l4 4v12H7z"/><path d="M14 4v4h4"/>',
-  spark: '<path d="m12 4 1.9 4.8 4.9 1.2-4 2.9.6 5.1-3.4-2.6-3.4 2.6.6-5.1-4-2.9 4.9-1.2z"/>',
-  shield: '<path d="M12 3.8 19 6v6.1c0 4-3 6.5-7 8.1-4-1.6-7-4.1-7-8.1V6z"/>',
-  book: '<path d="M5 5.4h6a2 2 0 0 1 2 2v12.2a2.4 2.4 0 0 0-2-1.6H5z"/><path d="M19 5.4h-6a2 2 0 0 0-2 2v12.2a2.4 2.4 0 0 1 2-1.6h6z"/>',
-  list: '<path d="M4 7h16M7 12h10M10 17h4"/>',
-  stop: '<rect x="6.6" y="6.6" width="10.8" height="10.8" rx="1.6"/>',
-  history: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 5v4.6h4.6"/><path d="M12 8.4V12l2.8 1.8"/>',
-  arrow: '<path d="M5 12h13"/><path d="m13 7 5 5-5 5"/>',
-  bolt: '<path d="M13.2 3.4 6 13.6h4.6L10 20.6l7.2-10.2h-4.6z"/>',
-  eye: '<path d="M2.8 12S6.2 6.6 12 6.6 21.2 12 21.2 12 17.8 17.4 12 17.4 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/>',
-  mail: '<rect x="3.6" y="5.6" width="16.8" height="12.8" rx="2.2"/><path d="m4.6 7.4 7.4 5.4 7.4-5.4"/>',
-  cloud: '<path d="M7.4 18.2a3.6 3.6 0 0 1-.3-7.2 5 5 0 0 1 9.6-1.4 3.9 3.9 0 0 1 .3 8.6z"/>',
-  power: '<path d="M12 4v7"/><path d="M7.4 6.6a7.2 7.2 0 1 0 9.2 0"/>',
-  panel: '<rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.4"/><path d="M9.4 4.6v14.8"/>',
-  at: '<circle cx="12" cy="12" r="3.6"/><path d="M15.6 8.4v4.6c0 1.6.9 2.6 2.4 2.6 1.8 0 2.6-2 2.6-3.6A8.6 8.6 0 1 0 12 20.6c1.6 0 3-.4 4.2-1.2"/>',
-  logout: '<path d="M14.6 5.4H6.4A1.8 1.8 0 0 0 4.6 7.2v9.6a1.8 1.8 0 0 0 1.8 1.8h8.2"/><path d="M16.4 8.6 19.8 12l-3.4 3.4"/><path d="M19.4 12H9.8"/>',
-  command: '<path d="M9 9h6v6H9z"/><path d="M9 9a2.2 2.2 0 1 0-2.2-2.2V9zM15 9a2.2 2.2 0 1 1 2.2-2.2V9zM9 15a2.2 2.2 0 1 0-2.2 2.2V15zM15 15a2.2 2.2 0 1 1 2.2 2.2V15z"/>',
-  ghost: '<path d="M5.4 20V9.4a6.6 6.6 0 0 1 13.2 0V20l-2.4-1.8-2.2 1.8-2-1.8-2 1.8-2.2-1.8z"/><path d="M9.6 10.4h.02M14.4 10.4h.02"/>',
-  bookmark: '<path d="M6.6 4.6h10.8v15.2L12 15.6l-5.4 4.2z"/>',
-  verified: '<path d="M12 3.4 14.6 6l3.6.2.2 3.6 2.2 2.2-2.2 2.6-.2 3.6-3.6.2L12 20.6 9.4 18l-3.6-.2-.2-3.6L3.4 12l2.2-2.6.2-3.6L9.4 6z"/><path d="m9.4 12.2 1.9 1.9 3.4-3.6"/>',
-  upRight: '<path d="M7 17 17 7"/><path d="M9.4 7H17v7.6"/>',
-  layers: '<path d="m12 4 8.4 4.2L12 12.4 3.6 8.2z"/><path d="m4.6 12 7.4 3.7 7.4-3.7"/><path d="m4.6 15.8 7.4 3.7 7.4-3.7"/>',
-  zoom: '<circle cx="11" cy="11" r="6.2"/><path d="m15.6 15.6 4 4"/><path d="M8.8 11h4.4M11 8.8v4.4"/>',
-  pen: '<path d="M15.6 4.8 19.2 8.4 8.8 18.8l-4.6 1 1-4.6z"/>',
-  square: '<rect x="6.6" y="6.6" width="10.8" height="10.8" rx="1.6"/>',
-  sparkles: '<path d="m12 4 1.7 4.3 4.3 1.1-3.6 2.6.5 4.6-2.9-2.3-2.9 2.3.5-4.6L6 9.4l4.3-1.1z"/><path d="M18.4 16.6l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
-};
+  var GLYPHS = {
+    /* ── a família própria do navegador ───────────────────────────────── */
+    home: '<path d="M3.2 10.7 12 3.4l8.8 7.3"/><path d="M5.6 9.4v7.9a3.3 3.3 0 0 0 3.3 3.3h6.2a3.3 3.3 0 0 0 3.3-3.3V9.4"/><path d="M9.9 20.6v-4.4h4.2v4.4"/>',
+    history: '<path d="M3.7 12a8.4 8.4 0 1 0 2.9-6.3"/><path d="M3.4 4.8v3.7h3.7"/><path d="M12 7.9V12l3.1 1.9"/>',
+    star: '<path d="M12 3.7l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.6 9.8l5.8-.8z"/>',
+    panel: '<rect x="3.4" y="4.7" width="17.2" height="14.6" rx="3"/><path d="M14.5 4.7v14.6"/><path d="M6.9 9h4.2M6.9 12.4h4.2"/>',
+    profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M4.9 20.3a7.5 7.5 0 0 1 14.2 0"/>',
+    tune: '<path d="M3.6 6.6h4.2M12.6 6.6h7.8"/><circle cx="10.2" cy="6.6" r="2.2"/><path d="M3.6 12h7.6M15.6 12h4.8"/><circle cx="13.4" cy="12" r="2.2"/><path d="M3.6 17.4h2.6M10.6 17.4h9.8"/><circle cx="8.4" cy="17.4" r="2.2"/>',
+    shield: '<path d="M12 3.3l7 2.6v6.2c0 4.2-2.9 7-7 8.7-4.1-1.7-7-4.5-7-8.7V5.9z"/><circle cx="12" cy="10.4" r="1.8"/><path d="M12 12.2v2.7"/>',
+    shieldOff: '<path d="M12 3.3l7 2.6v6.2c0 4.2-2.9 7-7 8.7-4.1-1.7-7-4.5-7-8.7V5.9z"/><path d="M5.4 5.2 18.6 18.8"/>',
+    logout: '<path d="M14.6 20.4H6.5a1.9 1.9 0 0 1-1.9-1.9V5.5a1.9 1.9 0 0 1 1.9-1.9h8.1"/><path d="M18.2 8.7l3.2 3.3-3.2 3.3"/><path d="M21.4 12h-8.8"/>',
+    command: '<path d="M8.9 4.6a2.4 2.4 0 1 1-2.4 2.4v9.9a2.4 2.4 0 1 1 2.4-2.4h6.2a2.4 2.4 0 1 1 2.4 2.4V7a2.4 2.4 0 1 1-2.4 2.4H8.9z"/>',
+    info: '<circle cx="12" cy="12" r="8.4"/><path d="M12 11.3v5.3"/><path d="M12 7.9v.1"/>',
+    close: '<path d="M6.6 6.6l10.8 10.8M17.4 6.6L6.6 17.4"/>',
+    spark: '<path d="M12 3.6l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.4 16.6l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+    search: '<circle cx="10.9" cy="10.9" r="6.3"/><path d="M15.6 15.6l4.4 4.4"/>',
+    globe: '<circle cx="12" cy="12" r="8.4"/><path d="M3.7 12h16.6"/><path d="M12 3.6c2.3 2.4 3.5 5.3 3.5 8.4S14.3 18 12 20.4C9.7 18 8.5 15.1 8.5 12S9.7 6 12 3.6z"/>',
+    users: '<circle cx="9.4" cy="8.6" r="3.1"/><path d="M3.6 19.6a5.9 5.9 0 0 1 11.6 0"/><path d="M16.2 5.9a3.1 3.1 0 0 1 0 6"/><path d="M18.1 14.7a5.9 5.9 0 0 1 2.4 4.9"/>',
+    pulse: '<path d="M3.4 12.6h3.5l1.9-5.5 3.2 10.4 1.9-4.9h6.7"/>',
+    eye: '<path d="M2.9 12S6.6 5.8 12 5.8 21.1 12 21.1 12 17.4 18.2 12 18.2 2.9 12 2.9 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    bookmark: '<path d="M6.7 4h10.6v16.4L12 16.2 6.7 20.4z"/>',
+    at: '<circle cx="11.4" cy="12" r="8.4"/><circle cx="11.4" cy="12" r="3.4"/><path d="M14.8 12V9.7a2.4 2.4 0 0 1 4.8 0V12"/>',
+    refresh: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.3 4.6v3.9h-3.9"/>',
+    back: '<path d="M19.6 12H4.8"/><path d="M11 5.4 4.4 12l6.6 6.6"/>',
+    forward: '<path d="M4.4 12h14.8"/><path d="M13 5.4 19.6 12 13 18.6"/>',
+    ghost: '<path d="M5.6 19.6V10a6.4 6.4 0 0 1 12.8 0v9.6l-2.3-1.7-2.1 1.7-2-1.7-2 1.7-2.1-1.7z"/><path d="M9.8 10.2v.1M14.2 10.2v.1"/>',
+    more: '<path d="M12 6.2v.1M12 12v.1M12 17.8v.1"/>',
+    chevron: '<path d="M6.6 9.7 12 15.1l5.4-5.4"/>',
+    sidebar: '<rect x="3.4" y="4.7" width="17.2" height="14.6" rx="3"/><path d="M9.4 4.7v14.6"/>',
+    code: '<path d="M9.2 8.1 5 12l4.2 3.9"/><path d="M14.8 8.1 19 12l-4.2 3.9"/>',
+    verified: '<path d="M12 2.9 19.6 7.1v9.8L12 21.1 4.4 16.9V7.1z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.6"/>',
+    admin: '<path d="M12 3.2 19.2 6v5.6c0 3.7-2.6 7-7.2 9.2-4.6-2.2-7.2-5.5-7.2-9.2V6z"/><path d="M9.1 10.4 12 12.4l2.9-2"/><path d="M9.1 14.4h5.8"/>',
+    owner: '<path d="M4.6 15.6 3.2 7.9l4.5 3.1L12 5.2l4.3 5.8 4.5-3.1-1.4 7.7z"/><path d="M6.6 19.1h10.8"/><path d="M12 11.9l1.2 1.6-1.2 1.6-1.2-1.6z"/>',
+    maker: '<path d="M20.3 12a8.3 8.3 0 1 1-3-6.4"/><path d="M9.5 15.2l1-3.2 6-6 2.1 2.1-6 6z"/><path d="M9.5 15.2 8 18.1l2.9-1.4"/>',
 
-/* Um ícone qualquer, com tamanho e traço do navegador. */
-RF.icon = function (name, size) {
-  var inner = RF.icons[name] || RF.icons.globe;
-  var px = Number(size) || 18;
-  return (
-    '<svg class="ic" width="' +
-    px +
-    '" height="' +
-    px +
-    '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
-    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    inner +
-    "</svg>"
-  );
-};
+    /* ── os glifos que o site usa nas abas e nos painéis ──────────────── */
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    square: '<rect x="4" y="4" width="16" height="16" rx="2.4"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+    wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.8 3.8z"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    terminal: '<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>',
+    volume: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+    volumeOff: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
+    maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M16 21h3a2 2 0 0 0 2-2v-3M8 21H5a2 2 0 0 1-2-2v-3"/>',
+    minimize: '<path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M16 21v-3a2 2 0 0 1 2-2h3M8 21v-3a2 2 0 0 0-2-2H3"/>',
+    lock: '<rect x="4.8" y="10.4" width="14.4" height="9.4" rx="2.4"/><path d="M8.4 10.4V7.9a3.6 3.6 0 0 1 7.2 0v2.5"/>',
+    download: '<path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/>',
+    mail: '<rect x="3.4" y="5.4" width="17.2" height="13.2" rx="2.6"/><path d="m4.4 7.2 7.6 5.6 7.6-5.6"/>',
+    clock: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.9V12l3.1 1.9"/>',
+    check: '<path d="m5.4 12.6 4.2 4.2 9-9.6"/>',
+    trash: '<path d="M4.6 7.2h14.8"/><path d="M9.4 7.2V5.4a1.6 1.6 0 0 1 1.6-1.6h2a1.6 1.6 0 0 1 1.6 1.6v1.8"/><path d="M6.6 7.2l.9 11.4a2 2 0 0 0 2 1.8h5a2 2 0 0 0 2-1.8l.9-11.4"/>',
+    folder: '<path d="M3.6 7.6a2 2 0 0 1 2-2h3.3l2 2.4h7.5a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2z"/>',
+    file: '<path d="M13.6 3.6H7.4a2 2 0 0 0-2 2v12.8a2 2 0 0 0 2 2h9.2a2 2 0 0 0 2-2V8.6z"/><path d="M13.6 3.6v5h5"/>',
+    play: '<path d="M8.4 5.6 18 12l-9.6 6.4z"/>',
+    pause: '<path d="M9.2 5.4v13.2M14.8 5.4v13.2"/>',
+    image: '<rect x="3.6" y="4.8" width="16.8" height="14.4" rx="2.6"/><circle cx="9" cy="10" r="1.6"/><path d="m5.2 17.4 4.6-4.6 3.2 3.2 2.6-2.6 3.2 3.2"/>',
+    calendar: '<rect x="3.8" y="5.6" width="16.4" height="14.4" rx="2.6"/><path d="M3.8 10.2h16.4"/><path d="M8.2 3.4v3.4M15.8 3.4v3.4"/>',
+    edit: '<path d="M16.4 4.2a2.2 2.2 0 0 1 3.1 3.1L8.6 18.2l-4.2 1.1 1.1-4.2z"/>',
+    copy: '<rect x="8.6" y="8.6" width="11.6" height="11.6" rx="2.4"/><path d="M15.4 8.6V6.2a2.4 2.4 0 0 0-2.4-2.4H6.2a2.4 2.4 0 0 0-2.4 2.4v6.8a2.4 2.4 0 0 0 2.4 2.4h2.4"/>',
+    list: '<path d="M8.6 6.4h11.8M8.6 12h11.8M8.6 17.6h11.8"/><path d="M4.2 6.4v.1M4.2 12v.1M4.2 17.6v.1"/>',
+    arrow: '<path d="M5.2 12h13.6"/><path d="M13.4 6.6 18.8 12l-5.4 5.4"/>',
+  };
 
-/* A marca: um squircle com o degradê do acento e um traço de "fluxo". */
-RF.mark = function (size) {
-  var px = Number(size) || 28;
-  var id = "rfg" + Math.round(px) + Math.floor(Math.random() * 1e6);
-  return (
-    '<svg class="mark" width="' + px + '" height="' + px + '" viewBox="0 0 32 32" aria-hidden="true">' +
-    '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' +
-    '<stop offset="0" stop-color="hsl(var(--primary))"/>' +
-    '<stop offset="1" stop-color="hsl(var(--accent))"/>' +
-    "</linearGradient></defs>" +
-    '<rect x="1.4" y="1.4" width="29.2" height="29.2" rx="9.6" fill="url(#' + id + ')" opacity=".16"/>' +
-    '<rect x="1.4" y="1.4" width="29.2" height="29.2" rx="9.6" fill="none" stroke="url(#' + id + ')" stroke-width="1.3"/>' +
-    '<path d="M9.6 21.4c0-5.2 2.6-8 6.4-8 2.3 0 3.8 1.2 4.4 3.2" fill="none" stroke="url(#' + id + ')" stroke-width="2.4" stroke-linecap="round"/>' +
-    '<path d="M10.4 10.6h7.4" fill="none" stroke="url(#' + id + ')" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>' +
-    "</svg>"
-  );
-};
+  var ALIASES = {
+    grid: "panel",
+    tools: "wrench",
+    logo: "spark",
+    newtab: "plus",
+    account: "profile",
+    id: "at",
+    email: "mail",
+    loja: "spark",
+    extensoes: "panel",
+    drive: "folder",
+    documentos: "file",
+    planilhas: "list",
+    apresentacoes: "image",
+    agenda: "calendar",
+    notas: "edit",
+    tarefas: "check",
+    contatos: "users",
+    fotos: "image",
+    musica: "play",
+    admin: "shield",
+    editor: "code",
+    download: "download",
+    favoritos: "star",
+    historico: "history",
+    configuracoes: "tune",
+    perfil: "profile",
+    atalhos: "command",
+    sobre: "info",
+    conta: "profile",
+    diretorio: "compass",
+    ferramentas: "wrench",
+    inicio: "home",
+  };
+
+  RF.icon = function (name, size, options) {
+    var key = ALIASES[name] || name;
+    var body = GLYPHS[key] || GLYPHS.globe;
+    var px = Number(size) || 16;
+    var fill = options && options.fill ? "currentColor" : "none";
+    return (
+      '<svg class="ic" width="' + px + '" height="' + px + '" viewBox="0 0 24 24" fill="' + fill +
+      '" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ' +
+      'aria-hidden="true" focusable="false">' + body + "</svg>"
+    );
+  };
+
+  RF.hasIcon = function (name) {
+    return Boolean(GLYPHS[ALIASES[name] || name]);
+  };
+
+  /* A marca: exatamente o mesmo arquivo do ícone do app, recortado em squircle. */
+  RF.mark = function (size) {
+    var px = Number(size) || 32;
+    return (
+      '<img class="brand-img" src="icon.png" width="' + px + '" height="' + px +
+      '" alt="ResoluteFlow" draggable="false">'
+    );
+  };
+
+  /* cada página interna tem o seu glifo, como nas abas do site */
+  RF.pageIcon = function (key) {
+    var map = {
+      inicio: "plus",
+      newtab: "plus",
+      diretorio: "compass",
+      ferramentas: "wrench",
+      historico: "history",
+      favoritos: "star",
+      downloads: "download",
+      conta: "profile",
+      configuracoes: "settings",
+      sobre: "info",
+      perfil: "user",
+      atalhos: "command",
+      admin: "shield",
+      owner: "owner",
+      editor: "code",
+      id: "at",
+      site: "verified",
+      email: "mail",
+      loja: "spark",
+      extensoes: "panel",
+    };
+    return map[key] || "globe";
+  };
+})();

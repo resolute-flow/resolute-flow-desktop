@@ -108,6 +108,10 @@ let accountPath = "";
 let bounds = null;
 let attachedView = null;
 let attachedId = null;
+/* a moldura mede a área reservada ao Chromium e manda o retângulo inteiro:
+   assim o site ocupa exatamente o espaço entre a barra de endereço e a barra
+   de status, dentro dos cantos arredondados da janela */
+let viewRect = null;
 
 let account = null;
 let authTabId = null;
@@ -182,6 +186,19 @@ function sendToast(message) {
 function positionView() {
   if (!win || win.isDestroyed() || !attachedView) return;
   const [width, height] = win.getContentSize();
+
+  if (viewRect) {
+    const left = Math.max(0, Math.round(viewRect.left));
+    const top = Math.max(0, Math.round(viewRect.top));
+    attachedView.setBounds({
+      x: left,
+      y: top,
+      width: Math.max(0, Math.min(Math.round(viewRect.width), width - left)),
+      height: Math.max(0, Math.min(Math.round(viewRect.height), height - top)),
+    });
+    return;
+  }
+
   const left = Math.max(0, Math.round(railWidth));
   const top = Math.max(0, Math.round(chromeTop));
   attachedView.setBounds({
@@ -1001,7 +1018,10 @@ ipcMain.on("rf:open-external", (_event, url) => {
 ipcMain.on("rf:metrics", (_event, metrics) => {
   const top = Number(metrics?.top);
   const left = Number(metrics?.left);
+  const width = Number(metrics?.width);
+  const height = Number(metrics?.height);
   let changed = false;
+
   if (Number.isFinite(top) && top >= 0 && Math.abs(top - chromeTop) >= 1) {
     chromeTop = top;
     changed = true;
@@ -1010,6 +1030,22 @@ ipcMain.on("rf:metrics", (_event, metrics) => {
     railWidth = left;
     changed = true;
   }
+
+  if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) {
+    const next = { top, left, width, height };
+    const before = viewRect;
+    if (
+      !before ||
+      Math.abs(before.top - next.top) >= 1 ||
+      Math.abs(before.left - next.left) >= 1 ||
+      Math.abs(before.width - next.width) >= 1 ||
+      Math.abs(before.height - next.height) >= 1
+    ) {
+      viewRect = next;
+      changed = true;
+    }
+  }
+
   if (changed) positionView();
 });
 
