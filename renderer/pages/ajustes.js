@@ -80,7 +80,6 @@
         "</small></div>" +
         '<div class="chips">' +
         '<button class="btn small" data-go="sobre">Sobre</button>' +
-        '<button class="btn small" data-external="' + RF.RELEASE_EXE + '">Baixar o App</button>' +
         "</div></div>" +
         "</div></div>" +
         "</div>"

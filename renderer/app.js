@@ -8,7 +8,7 @@
   var state = {
     tabs: [],
     activeId: null,
-    version: "1.4.0",
+    version: "1.5.1",
     chrome: "",
     account: { connected: false },
     downloads: [],
@@ -71,7 +71,8 @@
 
   function tabAddress(tab) {
     if (!tab) return "";
-    if (tab.kind === "internal") return RF.pageScheme(pageKeyOf(tab));
+    /* a aba Início é a aba padrão, como no site: nada escrito na barra */
+    if (tab.kind === "internal") return pageKeyOf(tab) === "inicio" ? "" : RF.pageScheme(pageKeyOf(tab));
     return tab.url || "";
   }
 
@@ -339,9 +340,18 @@
 
     document.title = (tab ? tabTitle(tab) : "ResoluteFlow") + " — ResoluteFlow";
 
-    /* trilho */
+    /* trilho — os painéis do site também acendem o item deles */
+    var siteKey = "";
+    if (url) {
+      Object.keys(RF.sitePages || {}).forEach(function (panelKey) {
+        if (siteKey) return;
+        if (url.indexOf(RF.SITE + RF.sitePages[panelKey]) === 0) siteKey = panelKey;
+      });
+    }
     Array.prototype.forEach.call(railEl.querySelectorAll(".rail-btn[data-page]"), function (button) {
-      var on = internal && button.getAttribute("data-page") === key;
+      var on =
+        (internal && button.getAttribute("data-page") === key) ||
+        button.getAttribute("data-page") === siteKey;
       button.classList.toggle("on", on);
       var seam = button.querySelector(".seam");
       if (on && !seam) {
@@ -399,6 +409,7 @@
     pageEl.hidden = false;
     pageEl.innerHTML = page.render(ctx);
     page.bind(pageEl, ctx);
+    RF.ui.bindFavicons(pageEl);
     pageEl.scrollTop = keepScroll ? scroll : 0;
     currentKey = key;
   }
@@ -540,8 +551,10 @@
       { action: "configuracoes", icon: "tune", label: "Configurações" },
       { action: "sobre", icon: "info", label: "Sobre o ResoluteFlow" },
       { sep: true },
+      { action: "admin", icon: "admin", label: "Painel administrativo" },
+      { action: "owner", icon: "owner", label: "Painel do Owner" },
+      { sep: true },
       { action: "site", icon: "globe", label: "Abrir o site do ResoluteFlow" },
-      { action: "download", icon: "download", label: "Baixar o App" },
     ];
     if (tab && tab.kind === "web") {
       items.push({ action: "devtools", icon: "terminal", label: "Ferramentas do desenvolvedor", key: "F12" });
@@ -609,7 +622,6 @@
   function runMenuAction(action) {
     var tab = activeTab();
     if (action === "newtab") bridge.newTab("");
-    else if (action === "download") bridge.openExternal(RF.RELEASE_EXE);
     else if (action === "site") bridge.go(RF.SITE);
     else if (action === "devtools" && bridge.devtools) bridge.devtools();
     else if (action === "close" && tab) bridge.closeTab(tab.id);

@@ -201,9 +201,28 @@
   font-size: 10px;
   text-transform: uppercase;
 }
+.fav {
+  position: relative;
+}
+.fav i {
+  font-style: normal;
+  line-height: 1;
+}
 .fav img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: 16px;
   height: 16px;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.fav img.loaded {
+  opacity: 1;
+}
+.fav.has-icon i {
+  display: none;
 }
 
 .rows {

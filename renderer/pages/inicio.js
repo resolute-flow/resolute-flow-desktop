@@ -156,7 +156,6 @@
 
         '<div class="pills">' +
         '<button class="pill" data-command>' + RF.icon("command", 12) + " comandos</button>" +
-        '<button class="pill accent" data-download>' + RF.icon("download", 12) + " Baixar o app</button>" +
         '<button class="pill" data-account>' + RF.icon("at", 12) + " " +
         RF.ui.esc(account.address || "sua-conta@Resolute.flow") +
         "</button>" +
@@ -231,12 +230,6 @@
       root.querySelectorAll("[data-command]").forEach(function (button) {
         button.addEventListener("click", function () {
           ctx.openMenu();
-        });
-      });
-
-      root.querySelectorAll("[data-download]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          ctx.external(RF.RELEASE_EXE);
         });
       });
 

@@ -29,8 +29,45 @@ RF.ui = (function () {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   };
 
+  /* o selo do site: a inicial aparece na hora e o logo de verdade toma o lugar
+     assim que chega — a mesma corrente de fontes que o site usa */
+  var FAV_SOURCES = function (host) {
+    return [
+      "https://www.google.com/s2/favicons?domain=" + host + "&sz=64",
+      "https://icons.duckduckgo.com/ip3/" + host + ".ico",
+    ];
+  };
+
   var fav = function (host, title) {
-    return '<span class="fav">' + esc(initials(host || title || "?")) + "</span>";
+    var letter = esc(initials(host || title || "?"));
+    if (!host) return '<span class="fav"><i>' + letter + "</i></span>";
+    return (
+      '<span class="fav"><i>' +
+      letter +
+      '</i><img data-fav="' +
+      esc(host) +
+      '" alt="" referrerpolicy="no-referrer" loading="lazy" /></span>'
+    );
+  };
+
+  /* liga cada selo à sua imagem: quem carrega ganha o logo, quem falha fica com a inicial */
+  var bindFavicons = function (root) {
+    if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll("img[data-fav]"), function (img) {
+      if (img.getAttribute("data-bound") === "1") return;
+      img.setAttribute("data-bound", "1");
+      var sources = FAV_SOURCES(img.getAttribute("data-fav") || "");
+      var index = 0;
+      img.addEventListener("load", function () {
+        img.classList.add("loaded");
+        if (img.parentNode) img.parentNode.classList.add("has-icon");
+      });
+      img.addEventListener("error", function () {
+        index += 1;
+        if (index < sources.length) img.src = sources[index];
+      });
+      img.src = sources[0];
+    });
   };
 
   /* cabeçalho: etiqueta, título, resumo e ações */
@@ -144,6 +181,7 @@ RF.ui = (function () {
     tone: tone,
     initials: initials,
     fav: fav,
+    bindFavicons: bindFavicons,
     head: head,
     sec: sec,
     tile: tile,

@@ -37,6 +37,11 @@ const INTERNAL = {
   configuracoes: true,
   sobre: true,
 };
+/* Painéis que só o site sabe desenhar (admin e Owner): a aba abre a página real
+   do site, com a sessão do site, em vez de uma cópia que envelhece aqui. */
+const SITE_PAGES = { admin: "/admin", owner: "/owner" };
+const sitePageUrl = (key) => (SITE_PAGES[key] ? SITE + SITE_PAGES[key] : "");
+
 const INTERNAL_ALIASES = {
   "nova-aba": "inicio",
   newtab: "inicio",
@@ -250,10 +255,18 @@ function internalKey(value) {
   return INTERNAL_ALIASES[slug] || "";
 }
 
+function sitePageKey(value) {
+  const match = /^(?:resoluteflow|rf):\/\/(.*)$/i.exec(String(value || "").trim());
+  if (!match) return "";
+  const slug = match[1].replace(/\/+$/, "").split(/[/?#]/)[0].toLowerCase();
+  return SITE_PAGES[slug] ? slug : "";
+}
+
 function resolveInput(raw) {
   const value = String(raw || "").trim();
   if (!value) return null;
   if (internalKey(value)) return { kind: "internal", page: internalKey(value) };
+  if (sitePageKey(value)) return { kind: "web", url: sitePageUrl(sitePageKey(value)) };
   if (/^https?:\/\//i.test(value)) return { kind: "web", url: value };
   if (/^localhost(:\d+)?(\/|$)/i.test(value) || /^127\.0\.0\.1(:\d+)?(\/|$)/i.test(value)) {
     return { kind: "web", url: `http://${value}` };
@@ -717,6 +730,18 @@ function navigateActive(entry) {
 }
 
 function goPage(key) {
+  const panel = sitePageUrl(key);
+  if (panel) {
+    const tab = activeTab();
+    const entry = tab ? entryOf(tab) : null;
+    if (entry && entry.kind === "web" && entry.url === panel) {
+      emit();
+      return;
+    }
+    navigateActive({ kind: "web", url: panel });
+    return;
+  }
+
   if (!INTERNAL[key]) return;
   const tab = activeTab();
   if (!tab) return;
@@ -905,13 +930,11 @@ function buildMenu() {
           { label: "Downloads", click: () => goPage("downloads") },
           { label: "Sua conta", click: () => goPage("conta") },
           { label: "Configurações", click: () => goPage("configuracoes") },
+          { label: "Painel administrativo", click: () => goPage("admin") },
+          { label: "Painel do Owner", click: () => goPage("owner") },
           { type: "separator" },
           { label: "Entrar com a conta do site", click: () => startAccount() },
           { label: "Abrir o site do ResoluteFlow", click: () => navigateActive({ kind: "web", url: SITE }) },
-          {
-            label: "Baixar o App",
-            click: () => shell.openExternal("https://github.com/resolute-flow/resolute-flow-desktop/releases/latest"),
-          },
           { type: "separator" },
           {
             label: "Ferramentas do desenvolvedor",
