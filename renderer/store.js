@@ -250,3 +250,11 @@ RF.greeting = function () {
   if (hour < 19) return "Boa tarde";
   return "Boa noite";
 };
+
+/* o relógio da nova aba, no mesmo formato do site: 14:07 */
+RF.clock = function () {
+  var now = new Date();
+  var hours = String(now.getHours()).padStart(2, "0");
+  var minutes = String(now.getMinutes()).padStart(2, "0");
+  return hours + ":" + minutes;
+};

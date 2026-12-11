@@ -1,31 +1,66 @@
-/* A nova aba: a conta, a busca com resposta curta, o que você andou abrindo,
-   os favoritos, o diretório e as ferramentas — tudo em uma tela. */
+/* A nova aba, com o mesmo desenho da nova aba do site: a marca e a data, o
+   relógio com o cumprimento, a busca grande, os atalhos, o canto de status e,
+   abaixo, as seções de retomada, sites, favoritos e ferramentas. */
 (function () {
   RF.pages = RF.pages || {};
 
-  function accountChip(ctx) {
-    var account = ctx.account();
-    if (account.connected) {
-      return (
-        '<button class="account-chip" data-account title="Abrir a sua conta">' +
-        '<span class="avatar">' +
-        RF.ui.esc(RF.ui.initials(account.name || account.address || "RF")) +
-        "</span>" +
-        '<span class="account-chip-text"><b>' +
-        RF.ui.esc(account.name || "Sua conta") +
-        "</b><small>" +
-        RF.ui.esc(account.address || "") +
-        "</small></span>" +
-        '<span class="account-chip-cta">Conta</span></button>'
-      );
-    }
+  function link(label, page) {
     return (
-      '<button class="account-chip" data-account title="Entrar com a conta do site">' +
-      '<span class="avatar" style="background: var(--panel-2); color: var(--text-3)">' +
-      RF.icon("user", 15) +
-      "</span>" +
-      '<span class="account-chip-text"><b>Entrar na sua conta</b><small>a mesma conta do site</small></span>' +
-      '<span class="account-chip-cta">Entrar</span></button>'
+      '<button class="link" data-go="' + page + '">' + RF.ui.esc(label) + " " + RF.icon("upRight", 12) + "</button>"
+    );
+  }
+
+  function stat(icon, label, value) {
+    return (
+      '<div class="stat">' +
+      RF.icon(icon, 14) +
+      "<b>" + RF.ui.esc(value) + "</b>" +
+      "<small>" + RF.ui.esc(label) + "</small>" +
+      "</div>"
+    );
+  }
+
+  function corner(ctx) {
+    var downloads = ctx.downloads() || [];
+    var running = downloads.filter(function (item) {
+      return item.state === "progressing";
+    }).length;
+
+    var tips = [
+      ["Ctrl T", "Abrir uma nova aba"],
+      ["Ctrl L", "Ir para a barra de endereço"],
+      ["Ctrl Shift R", "Recarregar sem cache"],
+      ["F12", "Ferramentas do desenvolvedor"],
+    ];
+
+    return (
+      '<aside class="corner" aria-label="Canto Resolute">' +
+      '<div class="corner-head">' +
+      RF.icon("spark", 15) +
+      "<h2>Canto Resolute</h2>" +
+      '<span class="live"><i></i> ao vivo</span>' +
+      "</div>" +
+      '<div class="corner-stats">' +
+      stat("history", "no histórico", RF.store.history().length) +
+      stat("star", "favoritos", RF.store.favorites().length) +
+      stat("download", "downloads", running ? running + " ativo" : downloads.length) +
+      stat("info", "versão", ctx.version) +
+      "</div>" +
+      '<div class="corner-actions">' +
+      '<button class="corner-btn" data-go="diretorio">' + RF.icon("globe", 14) + " Abrir o diretório</button>" +
+      '<button class="corner-btn" data-go="ferramentas">' + RF.icon("spark", 14) + " Ferramentas do navegador</button>" +
+      "</div>" +
+      '<div class="corner-tips">' +
+      '<p class="tips-title">' + RF.icon("sparkles", 12) + " Dicas</p>" +
+      '<ul class="tips">' +
+      tips
+        .map(function (tip) {
+          return "<li><span>" + RF.ui.esc(tip[1]) + "</span><kbd>" + RF.ui.esc(tip[0]) + "</kbd></li>";
+        })
+        .join("") +
+      "</ul>" +
+      "</div>" +
+      "</aside>"
     );
   }
 
@@ -34,11 +69,11 @@
     icon: "home",
 
     render: function (ctx) {
-      var engine = RF.store.engine();
+      var account = ctx.account();
       var recent = RF.store.history().slice(0, 6);
-      var favorites = RF.store.favorites().slice(0, 8);
-      var top = RF.store.topHosts(5);
+      var favorites = RF.store.favorites().slice(0, 5);
       var featured = RF.featured.slice(0, 12);
+      var firstName = String(account.name || "").split(" ")[0];
 
       var recentBody = recent.length
         ? RF.ui.list(
@@ -49,34 +84,20 @@
         : RF.ui.empty(
             "clock",
             "Nada por aqui ainda",
-            "Cada site que você abrir entra nesta lista, pronto para voltar.",
-            '<button class="btn small" data-go="diretorio">Ver o diretório</button>'
+            "As páginas que você abrir aparecem nesta lista, prontas para voltar."
           );
 
       var favoritesBody = favorites.length
-        ? '<div class="cards">' +
-          favorites
-            .map(function (item) {
-              return RF.ui.tile({ url: item.url, title: item.title, note: item.host });
+        ? RF.ui.list(
+            favorites.map(function (item) {
+              return RF.ui.row({ url: item.url, title: item.title, note: item.host });
             })
-            .join("") +
-          "</div>"
+          )
         : RF.ui.empty(
             "star",
             "Sem favoritos ainda",
-            "Com um site aberto, toque na estrela ao lado do endereço para guardá-lo aqui.",
-            ""
+            "Toque na estrela da barra de endereço para guardar uma página aqui."
           );
-
-      var topBody = top.length
-        ? '<div class="cards">' +
-          top
-            .map(function (item) {
-              return RF.ui.tile({ url: item.url, title: item.title, note: item.host, badge: item.count + "×" });
-            })
-            .join("") +
-          "</div>"
-        : "";
 
       var featuredBody =
         '<div class="cards">' +
@@ -88,10 +109,16 @@
         "</div>";
 
       var toolsBody =
-        '<div class="chips">' +
+        '<div class="corner-actions">' +
         RF.tools
+          .slice(0, 5)
           .map(function (tool) {
-            return '<button class="chip" data-tool="' + tool.id + '">' + RF.ui.esc(tool.name) + "</button>";
+            return (
+              '<button class="corner-btn" data-tool="' + tool.id + '">' +
+              RF.icon(tool.icon, 14) +
+              " " + RF.ui.esc(tool.name) +
+              "</button>"
+            );
           })
           .join("") +
         "</div>";
@@ -99,56 +126,69 @@
       return (
         '<div class="page-in">' +
         '<section class="hero">' +
-        '<div class="hero-top">' +
-        "<div>" +
-        '<p class="eyebrow">' +
-        RF.ui.esc(RF.today()) +
-        "</p>" +
-        '<h1 class="hero-title">' +
-        RF.greeting() +
-        '<span class="hero-dot">.</span></h1>' +
+        '<div class="hero-row">' +
+        '<div class="hero-brand">' +
+        RF.mark(40) +
+        '<div class="leading">' +
+        '<p class="brand-name">Resolute<i>Flow</i></p>' +
+        '<p class="brand-sub">nova aba</p>' +
+        "</div></div>" +
+        '<p class="hero-date">' + RF.ui.esc(RF.today()) + "</p>" +
         "</div>" +
-        accountChip(ctx) +
-        "</div>" +
-        '<form class="search" id="home-search" autocomplete="off">' +
-        '<span class="search-ic">' +
-        RF.icon("search", 19) +
-        "</span>" +
-        '<input id="home-q" placeholder="Pesquise ou digite um endereço" spellcheck="false" autocomplete="off" />' +
-        '<button class="search-go" type="submit" title="Abrir">' +
-        RF.icon("arrow", 18) +
-        "</button>" +
-        "</form>" +
-        '<div class="quick" id="home-quick" hidden></div>' +
-        '<div class="hero-meta"><span>Pesquisando com <b>' +
-        RF.ui.esc(engine.label) +
-        "</b></span><span>·</span><span>Ctrl K vai para a barra de endereço</span></div>" +
-        "</section>" +
 
-        RF.ui.sec(
-          "Continuar de onde parou",
-          recentBody,
-          '<button class="link" data-go="historico">Ver histórico ' + RF.icon("chevron", 13) + "</button>"
-        ) +
-        RF.ui.sec(
-          "Favoritos",
-          favoritesBody,
-          '<button class="link" data-go="favoritos">Ver todos ' + RF.icon("chevron", 13) + "</button>"
-        ) +
-        (topBody ? RF.ui.sec("Mais visitados", topBody, "") : "") +
-        RF.ui.sec(
-          "Diretório em destaque",
-          featuredBody,
-          '<button class="link" data-go="diretorio">Abrir o diretório ' + RF.icon("chevron", 13) + "</button>"
-        ) +
-        RF.ui.sec(
-          "Ferramentas",
-          toolsBody,
-          '<button class="link" data-go="ferramentas">Ver todas ' + RF.icon("chevron", 13) + "</button>"
-        ) +
-        '<p class="note" style="margin-top: 34px">ResoluteFlow ' +
-        RF.ui.esc(ctx.version) +
-        " · feito para Windows · cada site roda em um processo do Chromium.</p>" +
+        '<div class="hero-grid">' +
+        "<div>" +
+        '<div class="clock-row">' +
+        '<h1 class="clock" id="home-clock">' + RF.clock() + "</h1>" +
+        '<p class="greeting">' + RF.greeting() +
+        (firstName ? ', <b>' + RF.ui.esc(firstName) + "</b>" : "") +
+        ".</p>" +
+        "</div>" +
+
+        '<form class="big-search" id="home-search" autocomplete="off">' +
+        '<span class="halo" aria-hidden="true"></span>' +
+        '<div class="wrap">' +
+        RF.icon("search", 17) +
+        '<input id="home-q" placeholder="Pesquise ou digite um endereço" spellcheck="false" autocomplete="off" aria-label="Pesquisar ou abrir endereço" />' +
+        "<kbd>enter</kbd>" +
+        "</div></form>" +
+        '<div class="quick" id="home-quick" hidden></div>' +
+
+        '<div class="pills">' +
+        '<button class="pill" data-command>' + RF.icon("command", 12) + " comandos</button>" +
+        '<button class="pill accent" data-download>' + RF.icon("download", 12) + " Baixar o app</button>" +
+        '<button class="pill" data-account>' + RF.icon("at", 12) + " " +
+        RF.ui.esc(account.address || "sua-conta@Resolute.flow") +
+        "</button>" +
+        "</div>" +
+
+        '<div class="system-links">' +
+        '<button data-go="diretorio">' + RF.icon("globe", 13) + " Diretório</button>" +
+        '<button data-go="ferramentas">' + RF.icon("command", 13) + " Ferramentas</button>" +
+        '<button data-go="historico">' + RF.icon("history", 13) + " Histórico</button>" +
+        '<button data-go="favoritos">' + RF.icon("star", 13) + " Favoritos</button>" +
+        "</div>" +
+        "</div>" +
+        corner(ctx) +
+        "</div></section>" +
+
+        '<div class="grid-3">' +
+        '<div class="stack">' +
+        RF.ui.sec("continuar de onde parou", recentBody, link("histórico completo", "historico")) +
+        RF.ui.sec("sites em destaque · " + RF.allSites.length, featuredBody, link("ver o diretório completo", "diretorio")) +
+        "</div>" +
+        '<div class="stack">' +
+        RF.ui.sec("favoritos", favoritesBody, link("ver todos", "favoritos")) +
+        RF.ui.sec("ferramentas rápidas · " + RF.tools.length, toolsBody, link("abrir todas", "ferramentas")) +
+        '<button class="editor-card" data-site="' + RF.SITE + '/editor">' +
+        '<span class="top">' +
+        '<span class="ic">' + RF.icon("pen", 15) + "</span>" +
+        '<span class="kicker">editor .Resolute</span>' +
+        '<span class="go">' + RF.icon("upRight", 13) + "</span>" +
+        "</span>" +
+        "<p>Monte um site aqui dentro e publique como <b>nome.Resolute</b>.</p>" +
+        "</button>" +
+        "</div></div>" +
         "</div>"
       );
     },
@@ -172,7 +212,7 @@
           return;
         }
         quick.innerHTML =
-          '<span class="quick-kind">' + RF.ui.esc(answer.kind) + "</span><b>" + RF.ui.esc(answer.value) + "</b>";
+          '<span class="quick-answer"><span>' + RF.ui.esc(answer.kind) + "</span><b>" + RF.ui.esc(answer.value) + "</b></span>";
         quick.hidden = false;
       });
 
@@ -185,6 +225,24 @@
       root.querySelectorAll("[data-go]").forEach(function (button) {
         button.addEventListener("click", function () {
           ctx.goPage(button.getAttribute("data-go"));
+        });
+      });
+
+      root.querySelectorAll("[data-command]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          ctx.openMenu();
+        });
+      });
+
+      root.querySelectorAll("[data-download]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          ctx.external(RF.RELEASE_EXE);
+        });
+      });
+
+      root.querySelectorAll("[data-site]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          ctx.newTab(button.getAttribute("data-site"));
         });
       });
 

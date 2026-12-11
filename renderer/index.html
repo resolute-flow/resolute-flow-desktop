@@ -4,105 +4,119 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'"
+      content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self'; connect-src 'self'"
     />
     <title>ResoluteFlow</title>
     <link rel="stylesheet" href="shell.css" />
+    <link rel="stylesheet" href="pages.css" />
   </head>
   <body>
     <div class="app">
-      <!-- trilho: tudo o que é do navegador, não do site -->
-      <aside class="rail" id="rail" aria-label="Navegação do ResoluteFlow">
-        <button class="rail-mark" data-page="inicio" title="ResoluteFlow" aria-label="Início">
+      <!-- o trilho: tudo o que é do navegador, não do site -->
+      <aside class="rail" id="rail" aria-label="Barra lateral">
+        <button class="rail-mark" data-page="inicio" title="ResoluteFlow — início" aria-label="Início">
           <span id="rail-mark"></span>
         </button>
 
-        <nav class="rail-nav">
-          <button class="rail-btn" data-page="inicio" data-icon="home" title="Nova aba" aria-label="Nova aba"></button>
-          <button class="rail-btn" data-page="diretorio" data-icon="grid" title="Diretório de sites" aria-label="Diretório"></button>
-          <button class="rail-btn" data-page="ferramentas" data-icon="tools" title="Ferramentas" aria-label="Ferramentas"></button>
+        <nav class="rail-nav" aria-label="Principal">
+          <div class="rail-group">
+            <button class="rail-btn" data-page="inicio" data-icon="home" data-label="Início"></button>
+            <button class="rail-btn" data-page="historico" data-icon="history" data-label="Histórico"></button>
+            <button class="rail-btn" data-page="favoritos" data-icon="star" data-label="Favoritos"></button>
+          </div>
+
           <span class="rail-sep"></span>
-          <button class="rail-btn" data-page="historico" data-icon="clock" title="Histórico" aria-label="Histórico"></button>
-          <button class="rail-btn" data-page="favoritos" data-icon="star" title="Favoritos" aria-label="Favoritos"></button>
-          <button class="rail-btn" data-page="downloads" data-icon="download" title="Downloads" aria-label="Downloads">
-            <span class="rail-badge" id="dl-badge" hidden></span>
-          </button>
+
+          <div class="rail-group">
+            <button class="rail-btn" data-page="diretorio" data-icon="globe" data-label="Diretório"></button>
+            <button class="rail-btn" data-page="ferramentas" data-icon="spark" data-label="Ferramentas"></button>
+          </div>
+
+          <span class="rail-sep"></span>
+
+          <div class="rail-group">
+            <button class="rail-btn" data-page="downloads" data-icon="download" data-label="Downloads">
+              <span class="rail-dot" id="dl-badge" hidden></span>
+            </button>
+          </div>
+
+          <span class="rail-sep"></span>
+
+          <div class="rail-group">
+            <button class="rail-btn" data-page="conta" data-icon="user" data-label="Conta"></button>
+            <button class="rail-btn" data-page="configuracoes" data-icon="settings" data-label="Ajustes"></button>
+          </div>
         </nav>
 
         <div class="rail-foot">
-          <button class="rail-account" id="rail-account" data-page="conta" title="Sua conta" aria-label="Sua conta">
-            <span id="rail-avatar"></span>
+          <span class="rail-sep"></span>
+          <button class="rail-btn" data-page="sobre" data-icon="info" data-label="Sobre"></button>
+          <span class="rail-sep"></span>
+          <button class="rail-account" id="rail-account" data-page="conta" title="Seu perfil" aria-label="Seu perfil">
+            <span id="rail-avatar">RF</span>
           </button>
-          <button class="rail-btn" data-page="configuracoes" data-icon="settings" title="Configurações" aria-label="Configurações"></button>
-          <button class="rail-btn" data-page="sobre" data-icon="info" title="Sobre o ResoluteFlow" aria-label="Sobre"></button>
+          <button class="rail-logout" id="rail-logout" title="Sair da conta" aria-label="Sair da conta"></button>
         </div>
       </aside>
 
       <div class="stage">
-        <header class="chrome" id="chrome">
-          <div class="tabs-row">
-            <div class="tabs" id="tabs" role="tablist" aria-label="Abas"></div>
-            <button id="new-tab" class="ibtn plus" title="Nova aba (Ctrl+T)" aria-label="Nova aba">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            </button>
-            <div class="tabs-tail" aria-hidden="true">
-              <span class="tail-dot"></span>
-              <span class="tail-name">ResoluteFlow</span>
-            </div>
-          </div>
+        <div class="frame">
+          <div class="scan" aria-hidden="true"><i></i></div>
 
-          <div class="toolbar">
-            <button id="back" class="ibtn" title="Voltar" aria-label="Voltar">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
-            </button>
-            <button id="forward" class="ibtn" title="Avançar" aria-label="Avançar">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-            </button>
-            <button id="reload" class="ibtn" data-loading="0" title="Recarregar (F5)" aria-label="Recarregar">
-              <svg class="i-reload" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 12a8 8 0 1 1-2.6-5.9" />
-                <path d="M20 4v5h-5" />
-              </svg>
-              <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
-            </button>
+          <header class="tabs-row" id="chrome">
+            <div class="tabs" id="tabs" role="tablist" aria-label="Abas"></div>
+
+            <button id="new-tab" class="new-tab" title="Nova aba (Ctrl+T)" aria-label="Nova aba"></button>
+
+            <div class="tabs-tail">
+              <span class="tail-sep"></span>
+              <button id="palette-btn" class="chrome-btn" title="Menu do navegador" aria-label="Menu do navegador"></button>
+              <button id="private-btn" class="chrome-btn" title="Nova aba" aria-label="Nova aba">
+                <span id="private-glyph"></span>
+              </button>
+              <button id="fullscreen-btn" class="chrome-btn" title="Tela cheia" aria-label="Tela cheia"></button>
+              <button id="close-tab" class="chrome-btn danger" title="Fechar aba atual (Ctrl+W)" aria-label="Fechar aba atual"></button>
+            </div>
+          </header>
+
+          <div class="toolbar" id="toolbar">
+            <div class="nav-group">
+              <button id="back" class="nav-btn" title="Voltar" aria-label="Voltar"></button>
+              <button id="forward" class="nav-btn" title="Avançar" aria-label="Avançar"></button>
+              <button id="reload" class="nav-btn" data-loading="0" title="Recarregar (F5)" aria-label="Recarregar"></button>
+              <button id="home" class="nav-btn" title="Início" aria-label="Início"></button>
+            </div>
 
             <form id="address-form" class="address" autocomplete="off">
-              <span class="address-mark" id="address-mark"></span>
-              <input
-                id="address"
-                type="text"
-                spellcheck="false"
-                autocomplete="off"
-                placeholder="Pesquise ou digite um endereço"
-                aria-label="Endereço"
-              />
-              <button id="star" class="star-btn" type="button" title="Guardar nos favoritos" aria-label="Favorito"></button>
+              <div class="address-field">
+                <span class="address-mark" id="address-mark"></span>
+                <input
+                  id="address"
+                  type="text"
+                  spellcheck="false"
+                  autocomplete="off"
+                  placeholder="Pesquise ou digite um endereço"
+                  aria-label="Barra de endereço"
+                />
+                <button id="star" class="star-btn" type="button" title="Guardar nos favoritos" aria-label="Favorito"></button>
+              </div>
             </form>
 
-            <button id="home" class="ibtn" title="Nova aba" aria-label="Nova aba">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 11.5 12 5l8 6.5" />
-                <path d="M6.5 10.5V19h11v-8.5" />
-              </svg>
-            </button>
+            <button id="library-btn" class="tool-btn" title="Favoritos e histórico" aria-label="Favoritos e histórico"></button>
+            <button id="menu-btn" class="tool-btn" title="Menu do navegador" aria-label="Menu do navegador"></button>
 
-            <button id="account-btn" class="ibtn account-btn" title="Sua conta" aria-label="Sua conta"></button>
-
-            <button id="menu-btn" class="ibtn" title="Menu do ResoluteFlow" aria-label="Menu">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="5.5" r="1.3" />
-                <circle cx="12" cy="12" r="1.3" />
-                <circle cx="12" cy="18.5" r="1.3" />
-              </svg>
+            <button id="account-btn" class="account-btn" title="Sua conta" aria-label="Sua conta">
+              <span class="avatar" id="account-avatar">RF</span>
+              <span id="account-caret"></span>
             </button>
           </div>
-        </header>
 
-        <main class="page" id="page" aria-live="polite"></main>
+          <main class="page" id="page" aria-live="polite"></main>
 
-        <div class="suggest" id="suggest" hidden></div>
-        <div class="menu" id="menu" hidden></div>
-        <div class="toast" id="toast" hidden></div>
+          <div class="suggest" id="suggest" hidden></div>
+          <div class="menu" id="menu" hidden></div>
+          <div class="toast" id="toast" hidden></div>
+        </div>
       </div>
     </div>
 

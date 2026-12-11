@@ -51,6 +51,19 @@ RF.icons = {
   mail: '<rect x="3.6" y="5.6" width="16.8" height="12.8" rx="2.2"/><path d="m4.6 7.4 7.4 5.4 7.4-5.4"/>',
   cloud: '<path d="M7.4 18.2a3.6 3.6 0 0 1-.3-7.2 5 5 0 0 1 9.6-1.4 3.9 3.9 0 0 1 .3 8.6z"/>',
   power: '<path d="M12 4v7"/><path d="M7.4 6.6a7.2 7.2 0 1 0 9.2 0"/>',
+  panel: '<rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.4"/><path d="M9.4 4.6v14.8"/>',
+  at: '<circle cx="12" cy="12" r="3.6"/><path d="M15.6 8.4v4.6c0 1.6.9 2.6 2.4 2.6 1.8 0 2.6-2 2.6-3.6A8.6 8.6 0 1 0 12 20.6c1.6 0 3-.4 4.2-1.2"/>',
+  logout: '<path d="M14.6 5.4H6.4A1.8 1.8 0 0 0 4.6 7.2v9.6a1.8 1.8 0 0 0 1.8 1.8h8.2"/><path d="M16.4 8.6 19.8 12l-3.4 3.4"/><path d="M19.4 12H9.8"/>',
+  command: '<path d="M9 9h6v6H9z"/><path d="M9 9a2.2 2.2 0 1 0-2.2-2.2V9zM15 9a2.2 2.2 0 1 1 2.2-2.2V9zM9 15a2.2 2.2 0 1 0-2.2 2.2V15zM15 15a2.2 2.2 0 1 1 2.2 2.2V15z"/>',
+  ghost: '<path d="M5.4 20V9.4a6.6 6.6 0 0 1 13.2 0V20l-2.4-1.8-2.2 1.8-2-1.8-2 1.8-2.2-1.8z"/><path d="M9.6 10.4h.02M14.4 10.4h.02"/>',
+  bookmark: '<path d="M6.6 4.6h10.8v15.2L12 15.6l-5.4 4.2z"/>',
+  verified: '<path d="M12 3.4 14.6 6l3.6.2.2 3.6 2.2 2.2-2.2 2.6-.2 3.6-3.6.2L12 20.6 9.4 18l-3.6-.2-.2-3.6L3.4 12l2.2-2.6.2-3.6L9.4 6z"/><path d="m9.4 12.2 1.9 1.9 3.4-3.6"/>',
+  upRight: '<path d="M7 17 17 7"/><path d="M9.4 7H17v7.6"/>',
+  layers: '<path d="m12 4 8.4 4.2L12 12.4 3.6 8.2z"/><path d="m4.6 12 7.4 3.7 7.4-3.7"/><path d="m4.6 15.8 7.4 3.7 7.4-3.7"/>',
+  zoom: '<circle cx="11" cy="11" r="6.2"/><path d="m15.6 15.6 4 4"/><path d="M8.8 11h4.4M11 8.8v4.4"/>',
+  pen: '<path d="M15.6 4.8 19.2 8.4 8.8 18.8l-4.6 1 1-4.6z"/>',
+  square: '<rect x="6.6" y="6.6" width="10.8" height="10.8" rx="1.6"/>',
+  sparkles: '<path d="m12 4 1.7 4.3 4.3 1.1-3.6 2.6.5 4.6-2.9-2.3-2.9 2.3.5-4.6L6 9.4l4.3-1.1z"/><path d="M18.4 16.6l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
 };
 
 /* Um ícone qualquer, com tamanho e traço do navegador. */
@@ -76,10 +89,10 @@ RF.mark = function (size) {
   return (
     '<svg class="mark" width="' + px + '" height="' + px + '" viewBox="0 0 32 32" aria-hidden="true">' +
     '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' +
-    '<stop offset="0" stop-color="hsl(var(--h) 100% 66%)"/>' +
-    '<stop offset="1" stop-color="hsl(var(--h2) 100% 52%)"/>' +
+    '<stop offset="0" stop-color="hsl(var(--primary))"/>' +
+    '<stop offset="1" stop-color="hsl(var(--accent))"/>' +
     "</linearGradient></defs>" +
-    '<rect x="1.4" y="1.4" width="29.2" height="29.2" rx="9.6" fill="url(#' + id + ')" opacity=".18"/>' +
+    '<rect x="1.4" y="1.4" width="29.2" height="29.2" rx="9.6" fill="url(#' + id + ')" opacity=".16"/>' +
     '<rect x="1.4" y="1.4" width="29.2" height="29.2" rx="9.6" fill="none" stroke="url(#' + id + ')" stroke-width="1.3"/>' +
     '<path d="M9.6 21.4c0-5.2 2.6-8 6.4-8 2.3 0 3.8 1.2 4.4 3.2" fill="none" stroke="url(#' + id + ')" stroke-width="2.4" stroke-linecap="round"/>' +
     '<path d="M10.4 10.6h7.4" fill="none" stroke="url(#' + id + ')" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>' +

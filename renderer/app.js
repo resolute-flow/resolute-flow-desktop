@@ -1,13 +1,14 @@
-/* A moldura: abas, barra de endereço, sugestões, menu e a página interna da aba
-   ativa. Tudo acontece nesta janela; o processo principal cuida das páginas de
-   fora (BrowserView), da conta do site e dos downloads. */
+/* A moldura do navegador: trilho, abas, barra de endereço, sugestões, menu e a
+   página interna da aba ativa — com o mesmo desenho e as mesmas medidas do
+   site. O processo principal cuida das páginas de fora (BrowserView), da conta
+   do site e dos downloads. */
 (function () {
   var bridge = window.rf || {};
 
   var state = {
     tabs: [],
     activeId: null,
-    version: "1.3.0",
+    version: "1.4.0",
     chrome: "",
     account: { connected: false },
     downloads: [],
@@ -23,8 +24,9 @@
   var pageEl = document.getElementById("page");
   var tabsEl = document.getElementById("tabs");
   var address = document.getElementById("address");
-  var chromeEl = document.getElementById("chrome");
+  var toolbarEl = document.getElementById("toolbar");
   var railEl = document.getElementById("rail");
+  var frameEl = document.querySelector(".frame");
   var suggestEl = document.getElementById("suggest");
   var menuEl = document.getElementById("menu");
   var toastEl = document.getElementById("toast");
@@ -35,8 +37,10 @@
   var addressMark = document.getElementById("address-mark");
   var menuBtn = document.getElementById("menu-btn");
   var accountBtn = document.getElementById("account-btn");
+  var accountAvatar = document.getElementById("account-avatar");
   var railAvatar = document.getElementById("rail-avatar");
   var railAccount = document.getElementById("rail-account");
+  var railLogout = document.getElementById("rail-logout");
   var dlBadge = document.getElementById("dl-badge");
 
   /* ── estado da aba ─────────────────────────────────────────────────── */
@@ -125,6 +129,10 @@
     accountLogout: function () {
       if (bridge.accountLogout) bridge.accountLogout();
     },
+    focusAddress: focusAddress,
+    openMenu: function () {
+      showMenu();
+    },
     rerender: function () {
       renderPage(true);
     },
@@ -147,62 +155,87 @@
     bridge.go(RF.store.searchUrl(value));
   }
 
+  function focusAddress() {
+    address.focus();
+    address.select();
+  }
+
   /* ── abas ──────────────────────────────────────────────────────────── */
+
+  function dotNode() {
+    var dot = document.createElement("span");
+    dot.className = "dot";
+    dot.textContent = "•";
+    return dot;
+  }
+
+  function tabGlyph(tab) {
+    if (tab.kind === "internal") {
+      var glyph = document.createElement("span");
+      glyph.className = "tab-glyph";
+      glyph.innerHTML = RF.icon(RF.pageIcon(pageKeyOf(tab)), 14);
+      return glyph.firstChild;
+    }
+    if (tab.favicon && !tab.loading) {
+      var img = new Image();
+      img.className = "favicon";
+      img.alt = "";
+      img.src = tab.favicon;
+      img.addEventListener("error", function () {
+        if (img.parentNode) img.parentNode.replaceChild(dotNode(), img);
+      });
+      return img;
+    }
+    return dotNode();
+  }
 
   function renderTabs() {
     var frag = document.createDocumentFragment();
 
     state.tabs.forEach(function (tab) {
+      var active = tab.id === state.activeId;
       var item = document.createElement("div");
-      item.className = "tab" + (tab.id === state.activeId ? " active" : "");
+      item.className = "tab" + (active ? " active" : "");
       item.setAttribute("role", "tab");
       item.title = tab.kind === "internal" ? RF.pageScheme(pageKeyOf(tab)) : tab.url || tab.title;
 
-      var fav = document.createElement("span");
-      fav.className = "fav";
-      if (tab.loading) {
-        var spin = document.createElement("span");
-        spin.className = "spin";
-        fav.appendChild(spin);
-      } else if (tab.kind === "internal") {
-        var mini = document.createElement("span");
-        mini.className = "mini";
-        mini.innerHTML = RF.icon(RF.pageIcon(pageKeyOf(tab)), 14);
-        fav.appendChild(mini);
-      } else if (tab.favicon) {
-        var img = new Image();
-        img.src = tab.favicon;
-        img.onerror = function () {
-          fav.textContent = "•";
-        };
-        fav.appendChild(img);
-      } else {
-        fav.textContent = "•";
+      if (active) {
+        var seam = document.createElement("span");
+        seam.className = "seam";
+        item.appendChild(seam);
+        var sheen = document.createElement("span");
+        sheen.className = "sheen";
+        item.appendChild(sheen);
       }
 
+      var main = document.createElement("button");
+      main.type = "button";
+      main.className = "tab-main";
       var label = document.createElement("span");
       label.className = "label";
       label.textContent = tabTitle(tab);
+      main.appendChild(tabGlyph(tab));
+      main.appendChild(label);
+      main.addEventListener("click", function () {
+        bridge.activateTab(tab.id);
+      });
 
       var close = document.createElement("button");
-      close.className = "x";
       close.type = "button";
-      close.textContent = "×";
+      close.className = "x";
       close.title = "Fechar aba (Ctrl+W)";
+      close.setAttribute("aria-label", "Fechar aba");
+      close.innerHTML = RF.icon("close", 12);
       close.addEventListener("click", function (event) {
         event.stopPropagation();
         bridge.closeTab(tab.id);
       });
 
-      item.addEventListener("click", function () {
-        bridge.activateTab(tab.id);
-      });
       item.addEventListener("auxclick", function (event) {
         if (event.button === 1) bridge.closeTab(tab.id);
       });
 
-      item.appendChild(fav);
-      item.appendChild(label);
+      item.appendChild(main);
       item.appendChild(close);
       frag.appendChild(item);
     });
@@ -215,14 +248,13 @@
     var account = state.account || {};
     if (account.connected) {
       var initials = RF.ui.initials(account.name || account.address || "RF");
-      accountBtn.innerHTML = '<span class="avatar">' + RF.ui.esc(initials) + "</span>";
-      railAvatar.innerHTML =
-        '<span class="avatar" style="width: 26px; height: 26px; font-size: 9px">' + RF.ui.esc(initials) + "</span>";
+      accountAvatar.textContent = initials;
+      railAvatar.textContent = initials;
       railAccount.classList.add("on");
       accountBtn.title = account.address || account.name || "Sua conta";
       railAccount.title = account.address || "Sua conta";
     } else {
-      accountBtn.innerHTML = RF.icon("user", 17);
+      accountAvatar.innerHTML = RF.icon("user", 14);
       railAvatar.innerHTML = RF.icon("user", 15);
       railAccount.classList.remove("on");
       accountBtn.title = "Entrar na sua conta";
@@ -241,13 +273,14 @@
 
     backBtn.disabled = !tab || !tab.canBack;
     forwardBtn.disabled = !tab || !tab.canForward;
-    reloadBtn.setAttribute("data-loading", tab && tab.loading ? "1" : "0");
+    reloadBtn.innerHTML = RF.icon(tab && tab.loading ? "close" : "reload", 14);
     reloadBtn.title = tab && tab.loading ? "Parar" : "Recarregar (F5)";
 
     var internal = tab && tab.kind === "internal";
     var key = pageKeyOf(tab);
-    addressMark.className = "address-mark" + (internal || (tab && /^https:/i.test(tab.url || "")) ? " safe" : "");
-    addressMark.innerHTML = internal ? RF.icon(RF.pageIcon(key), 15) : RF.icon("lock", 15);
+    addressMark.innerHTML = internal
+      ? RF.icon(RF.pageIcon(key), 15)
+      : RF.icon(tab && /^https:/i.test(tab.url || "") ? "shield" : "lock", 15);
 
     var url = tab && tab.kind === "web" ? tab.url : "";
     var saved = url ? RF.store.isFavorite(url) : false;
@@ -259,7 +292,16 @@
     document.title = (tab ? tabTitle(tab) : "ResoluteFlow") + " — ResoluteFlow";
 
     Array.prototype.forEach.call(railEl.querySelectorAll(".rail-btn[data-page]"), function (button) {
-      button.classList.toggle("on", internal && button.getAttribute("data-page") === key);
+      var on = internal && button.getAttribute("data-page") === key;
+      button.classList.toggle("on", on);
+      var seam = button.querySelector(".seam");
+      if (on && !seam) {
+        var mark = document.createElement("span");
+        mark.className = "seam";
+        button.appendChild(mark);
+      } else if (!on && seam) {
+        seam.remove();
+      }
     });
 
     renderAccount();
@@ -296,7 +338,7 @@
   var lastTop = 0;
   var lastLeft = 0;
   function measure() {
-    var top = Math.round(chromeEl.getBoundingClientRect().height);
+    var top = Math.round(toolbarEl.getBoundingClientRect().bottom);
     var left = Math.round(railEl.getBoundingClientRect().width);
     if (top && (top !== lastTop || left !== lastLeft)) {
       lastTop = top;
@@ -381,8 +423,8 @@
       .join("");
 
     var rect = address.getBoundingClientRect();
-    var stage = chromeEl.parentElement.getBoundingClientRect();
-    suggestEl.style.top = Math.round(rect.bottom - stage.top + 6) + "px";
+    var stage = frameEl.getBoundingClientRect();
+    suggestEl.style.top = Math.round(rect.bottom - stage.top + 8) + "px";
     suggestEl.style.left = Math.round(rect.left - stage.left) + "px";
     suggestEl.style.width = Math.round(rect.width) + "px";
     suggestEl.hidden = false;
@@ -414,9 +456,9 @@
     var tab = activeTab();
     var items = [
       { action: "newtab", icon: "plus", label: "Nova aba", key: "Ctrl T" },
-      { action: "diretorio", icon: "grid", label: "Diretório de sites" },
-      { action: "ferramentas", icon: "tools", label: "Ferramentas" },
-      { action: "historico", icon: "clock", label: "Histórico" },
+      { action: "diretorio", icon: "globe", label: "Diretório de sites" },
+      { action: "ferramentas", icon: "spark", label: "Ferramentas" },
+      { action: "historico", icon: "history", label: "Histórico" },
       { action: "favoritos", icon: "star", label: "Favoritos" },
       { action: "downloads", icon: "download", label: "Downloads" },
       { sep: true },
@@ -428,7 +470,7 @@
       { action: "download", icon: "download", label: "Baixar o App" },
     ];
     if (tab && tab.kind === "web") {
-      items.push({ action: "devtools", icon: "code", label: "Ferramentas do desenvolvedor", key: "F12" });
+      items.push({ action: "devtools", icon: "braces", label: "Ferramentas do desenvolvedor", key: "F12" });
     }
     items.push({ sep: true }, { action: "close", icon: "close", label: "Fechar aba", key: "Ctrl W" });
     return items;
@@ -454,7 +496,7 @@
         "<div><b>" + RF.ui.esc(account.name || "Sua conta") + "</b><small>" + RF.ui.esc(account.address || "") + "</small></div>" +
         "</button>"
       : '<button class="menu-account" data-action="conta">' +
-        '<span class="avatar" style="background: var(--panel-2); color: var(--text-3)">' + RF.icon("user", 14) + "</span>" +
+        '<span class="avatar">' + RF.icon("user", 14) + "</span>" +
         "<div><b>Entrar na sua conta</b><small>a mesma conta do site</small></div>" +
         "</button>";
 
@@ -475,9 +517,10 @@
         .join("");
 
     var rect = menuBtn.getBoundingClientRect();
-    var stage = chromeEl.parentElement.getBoundingClientRect();
-    menuEl.style.top = Math.round(rect.bottom - stage.top + 6) + "px";
+    var stage = frameEl.getBoundingClientRect();
+    menuEl.style.top = Math.round(rect.bottom - stage.top + 8) + "px";
     menuEl.style.right = Math.max(10, Math.round(stage.right - rect.right)) + "px";
+    menuEl.style.left = "auto";
     menuEl.hidden = false;
     if (bridge.overlay) bridge.overlay(true);
 
@@ -547,11 +590,29 @@
     else if (tab && tab.kind === "internal") renderPage(true);
     else bridge.reload(false);
   });
+  document.getElementById("home").addEventListener("click", function () {
+    bridge.goPage("inicio");
+  });
   document.getElementById("new-tab").addEventListener("click", function () {
     bridge.newTab("");
   });
-  document.getElementById("home").addEventListener("click", function () {
+  document.getElementById("private-btn").addEventListener("click", function () {
     bridge.newTab("");
+  });
+  document.getElementById("close-tab").addEventListener("click", function () {
+    var tab = activeTab();
+    if (tab) bridge.closeTab(tab.id);
+  });
+  document.getElementById("palette-btn").addEventListener("click", function (event) {
+    event.stopPropagation();
+    showMenu();
+  });
+  document.getElementById("fullscreen-btn").addEventListener("click", function () {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
+    else document.exitFullscreen().catch(function () {});
+  });
+  document.getElementById("library-btn").addEventListener("click", function () {
+    bridge.goPage("favoritos");
   });
   accountBtn.addEventListener("click", function () {
     bridge.goPage("conta");
@@ -559,6 +620,11 @@
   menuBtn.addEventListener("click", function (event) {
     event.stopPropagation();
     showMenu();
+  });
+  railLogout.addEventListener("click", function () {
+    var account = state.account || {};
+    if (account.connected) bridge.accountLogout();
+    else bridge.goPage("conta");
   });
   starBtn.addEventListener("click", function () {
     var tab = activeTab();
@@ -576,7 +642,7 @@
   });
 
   document.addEventListener("click", function (event) {
-    if (!menuEl.hidden && !menuEl.contains(event.target) && event.target !== menuBtn) hideMenu();
+    if (!menuEl.hidden && !menuEl.contains(event.target) && !event.target.closest("#menu-btn, #palette-btn")) hideMenu();
 
     var external = event.target.closest("[data-external]");
     if (external) {
@@ -630,8 +696,7 @@
 
   bridge.onCommand(function (command) {
     if (command === "focus-address") {
-      address.focus();
-      address.select();
+      focusAddress();
     } else if (command === "reload-page") {
       renderPage(true);
     } else if (command.indexOf("toast:") === 0) {
@@ -643,14 +708,34 @@
 
   applySettings();
   document.getElementById("rail-mark").innerHTML = RF.mark(30);
+  document.getElementById("private-glyph").innerHTML = RF.icon("ghost", 15);
+  document.getElementById("palette-btn").innerHTML = RF.icon("command", 14);
+  document.getElementById("fullscreen-btn").innerHTML = RF.icon("square", 13);
+  document.getElementById("close-tab").innerHTML = RF.icon("close", 14);
+  document.getElementById("new-tab").innerHTML = RF.icon("plus", 16);
+  document.getElementById("library-btn").innerHTML = RF.icon("bookmark", 16);
+  menuBtn.innerHTML = RF.icon("menu", 16);
+  document.getElementById("account-caret").innerHTML = RF.icon("chevron", 12);
+  railLogout.innerHTML = RF.icon("logout", 14);
+  backBtn.innerHTML = RF.icon("back", 16);
+  forwardBtn.innerHTML = RF.icon("forward", 16);
+  reloadBtn.innerHTML = RF.icon("reload", 14);
+  document.getElementById("home").innerHTML = RF.icon("home", 15);
+  starBtn.innerHTML = RF.icon("star", 14);
   addressMark.innerHTML = RF.icon("home", 15);
-  Array.prototype.forEach.call(document.querySelectorAll("[data-icon]"), function (button) {
-    button.insertAdjacentHTML("afterbegin", RF.icon(button.getAttribute("data-icon"), 19));
+
+  Array.prototype.forEach.call(document.querySelectorAll(".rail-btn[data-icon]"), function (button) {
+    button.insertAdjacentHTML(
+      "afterbegin",
+      RF.icon(button.getAttribute("data-icon"), 19) +
+        "<span>" + RF.ui.esc(button.getAttribute("data-label") || "") + "</span>"
+    );
   });
+
   renderAccount();
 
   window.addEventListener("resize", measure);
-  if (window.ResizeObserver) new ResizeObserver(measure).observe(chromeEl);
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(toolbarEl);
 
   measure();
   bridge.ready();

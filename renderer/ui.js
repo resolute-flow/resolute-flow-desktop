@@ -1,5 +1,5 @@
-/* Peças pequenas que todas as páginas usam: texto seguro, selo de site,
-   cartões, linhas de lista, títulos de seção e estados vazios. */
+/* As peças pequenas das páginas, com o mesmo desenho do site: etiqueta em
+   letra monoespaçada, título grande, seções, cartões, linhas e estados vazios. */
 window.RF = window.RF || {};
 
 RF.ui = (function () {
@@ -30,10 +30,10 @@ RF.ui = (function () {
   };
 
   var fav = function (host, title) {
-    var label = initials(host || title || "?");
-    return '<span class="fav t' + tone(host || title) + '"><i>' + esc(label) + "</i></span>";
+    return '<span class="fav">' + esc(initials(host || title || "?")) + "</span>";
   };
 
+  /* cabeçalho: etiqueta, título, resumo e ações */
   var head = function (eyebrow, title, sub, actions) {
     return (
       '<div class="page-head">' +
@@ -68,7 +68,7 @@ RF.ui = (function () {
       '" title="' +
       esc(item.title || host) +
       '">' +
-      (item.icon ? '<span class="tile-ic">' + RF.icon(item.icon, 19) + "</span>" : fav(host, item.title)) +
+      (item.icon ? '<span class="tile-ic">' + RF.icon(item.icon, 17) + "</span>" : fav(host, item.title)) +
       '<span class="tile-text"><b>' +
       esc(item.title || host) +
       "</b><small>" +
@@ -107,7 +107,7 @@ RF.ui = (function () {
     return (
       '<div class="empty">' +
       '<span class="empty-ic">' +
-      RF.icon(icon || "spark", 22) +
+      RF.icon(icon || "spark", 18) +
       "</span>" +
       "<b>" +
       esc(title) +
@@ -121,15 +121,7 @@ RF.ui = (function () {
   };
 
   var chip = function (label, attrs, on) {
-    return (
-      '<button class="chip' +
-      (on ? " on" : "") +
-      '" ' +
-      (attrs || "") +
-      ">" +
-      esc(label) +
-      "</button>"
-    );
+    return '<button class="chip' + (on ? " on" : "") + '" ' + (attrs || "") + ">" + esc(label) + "</button>";
   };
 
   var kbd = function (text) {
@@ -138,6 +130,13 @@ RF.ui = (function () {
 
   var list = function (items, cls) {
     return '<div class="' + (cls || "rows") + '">' + items.join("") + "</div>";
+  };
+
+  /* um link de seção, do mesmo jeito que o site usa nos títulos */
+  var more = function (label, attrs) {
+    return (
+      '<button class="link" ' + (attrs || "") + ">" + esc(label) + " " + RF.icon("upRight", 12) + "</button>"
+    );
   };
 
   return {
@@ -153,5 +152,6 @@ RF.ui = (function () {
     chip: chip,
     kbd: kbd,
     list: list,
+    more: more,
   };
 })();
