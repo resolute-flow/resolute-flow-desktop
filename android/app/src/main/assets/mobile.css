@@ -1,0 +1,105 @@
+/* Celular: a mesma moldura do app de PC, com o que não cabe escondido.
+   O trilho sai de cena e a navegação fica nos botões da barra; o resto é a
+   moldura idêntica à do .exe, só mais estreita. */
+@media (max-width: 720px) {
+  .rail {
+    display: none;
+  }
+
+  .stage {
+    padding: 0;
+  }
+
+  .frame {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .scan,
+  .stage-glow {
+    display: none;
+  }
+
+  .tabs-row {
+    height: 42px;
+    gap: 4px;
+    padding: 0 6px;
+  }
+
+  #palette-btn,
+  #private-btn,
+  #fullscreen-btn {
+    display: none;
+  }
+
+  .tab-new {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .toolbar {
+    height: 50px;
+    gap: 4px;
+    padding: 0 6px;
+  }
+
+  #ghost-btn,
+  #cmd-btn,
+  #library-btn {
+    display: none;
+  }
+
+  .nav-group {
+    display: flex;
+    gap: 2px;
+  }
+
+  .nav-btn,
+  .tool-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .address {
+    height: 34px;
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .address input {
+    font-size: 12.5px;
+  }
+
+  .engine-btn {
+    padding: 0 5px;
+  }
+
+  #engine-label {
+    display: none;
+  }
+
+  .account-pill {
+    padding: 0 3px;
+  }
+
+  .account-caret {
+    display: none;
+  }
+
+  .status {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 9.5px;
+  }
+
+  #sound-btn,
+  #fx-btn,
+  .status-clock {
+    display: none;
+  }
+
+  .toast {
+    bottom: 34px;
+  }
+}
