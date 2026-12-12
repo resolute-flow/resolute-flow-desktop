@@ -325,6 +325,18 @@ function saveAccount(next) {
 
 function requestJson(url, options) {
   return new Promise((resolve, reject) => {
+    /* Num computador antigo a conexão pode travar antes de existir (DNS ou
+       rede lenta). Sem um prazo de verdade a promessa nunca termina e a tela
+       de entrada fica em "Entrando…" para sempre. */
+    let settled = false;
+    let watchdog = null;
+    const done = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      if (watchdog) clearTimeout(watchdog);
+      fn(value);
+    };
+
     const target = new URL(url);
     const payload = options && options.body ? JSON.stringify(options.body) : null;
     const headers = Object.assign(
@@ -354,13 +366,17 @@ function requestJson(url, options) {
           } catch {
             json = null;
           }
-          resolve({ status: response.statusCode || 0, body: json });
+          done(resolve, { status: response.statusCode || 0, body: json });
         });
       }
     );
 
-    request.on("error", reject);
+    request.on("error", (error) => done(reject, error));
     request.setTimeout(15000, () => request.destroy(new Error("tempo esgotado")));
+    watchdog = setTimeout(() => {
+      request.destroy();
+      done(reject, new Error("tempo esgotado"));
+    }, 20000);
     if (payload) request.write(payload);
     request.end();
   });
