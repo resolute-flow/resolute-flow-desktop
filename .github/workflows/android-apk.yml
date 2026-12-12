@@ -1,0 +1,57 @@
+# Cole este arquivo no repositório, em: .github/workflows/android-apk.yml
+# (o app do Base44 não tem permissão de criar arquivos de workflow sozinho)
+#
+# Ele gera o ResoluteFlow.apk e publica em Releases.
+# Depois de rodar uma vez, o download fica em:
+#   https://github.com/<usuario>/<repositorio>/releases/download/android/ResoluteFlow.apk
+#
+# O APK é uma casca nativa: cada site abre numa WebView de verdade, sem moldura,
+# então nenhum site é recusado por proibir iframe.
+
+name: ResoluteFlow para Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar o SDK do Android
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" || true
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: "8.7"
+
+      - name: Gerar o APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Nomear o arquivo
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk ResoluteFlow.apk
+
+      - name: Publicar o APK para download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android
+          name: ResoluteFlow para Android
+          body: Baixe o APK, abra no celular e instale. Os sites abrem direto, sem moldura.
+          files: ResoluteFlow.apk
+          fail_on_unmatched_files: true
