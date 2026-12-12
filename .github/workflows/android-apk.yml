@@ -1,11 +1,12 @@
 # Cole este arquivo no repositório, em: .github/workflows/android-apk.yml
 #
 # Ele gera o ResoluteFlow.apk e publica em Releases (tag "android").
-# Depois de rodar uma vez, o botão do site baixa o arquivo por:
-#   /api/public-routes/apk  (o app entrega o arquivo, sem abrir o GitHub)
+# O botão do site baixa o arquivo por: /api/public-routes/apk
 #
-# O APK é uma casca nativa: cada site abre numa WebView de verdade, sem moldura,
-# então nenhum site é recusado por proibir iframe.
+# O APK não abre o site para desenhar o app: a moldura (trilho, abas, barra de
+# endereço, páginas internas) é o mesmo código bruto do .exe de PC, copiado de
+# desktop/renderer para dentro do APK em tempo de build. Só os sites de fora
+# abrem numa WebView nativa.
 
 name: ResoluteFlow para Android
 
@@ -15,6 +16,7 @@ on:
     branches: [main]
     paths:
       - "android/**"
+      - "desktop/renderer/**"
 
 permissions:
   contents: write
@@ -38,6 +40,26 @@ jobs:
           ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms" || true
           ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" || true
 
+      # a moldura do app de PC vira os arquivos locais do APK
+      - name: Copiar a moldura para dentro do APK
+        run: |
+          test -d desktop/renderer || { echo "desktop/renderer não está no repositório"; exit 1; }
+          mkdir -p android/app/src/main/assets
+          cp -r desktop/renderer/. android/app/src/main/assets/
+          rm -f android/app/src/main/assets/probe*.txt
+
+          ASSETS=android/app/src/main/assets/index.html
+          # a moldura roda de dentro do APK: a política de segurança da versão
+          # de PC sai, porque em file:// ela bloquearia os próprios arquivos
+          perl -0pi -e 's|<meta\s+http-equiv="Content-Security-Policy"[\s\S]*?/>||' "$ASSETS"
+          # a folha do celular e a ponte do Android entram na moldura
+          sed -i 's|<link rel="stylesheet" href="pages.css" />|<link rel="stylesheet" href="pages.css" />\n    <link rel="stylesheet" href="mobile.css" />|' "$ASSETS"
+          sed -i 's|<script src="app.js"></script>|<script src="bridge-android.js"></script>\n    <script src="app.js"></script>|' "$ASSETS"
+
+          grep -q 'bridge-android.js' "$ASSETS" || { echo "a ponte não entrou na moldura"; exit 1; }
+          grep -q 'mobile.css' "$ASSETS" || { echo "a folha do celular não entrou na moldura"; exit 1; }
+          ls android/app/src/main/assets
+
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: "8.7"
@@ -54,6 +76,6 @@ jobs:
         with:
           tag_name: android
           name: ResoluteFlow para Android
-          body: Baixe o APK, abra no celular e instale. Os sites abrem direto, sem moldura.
+          body: Baixe o APK, abra no celular e instale. A moldura do navegador vai dentro do app, igual à do PC.
           files: ResoluteFlow.apk
           fail_on_unmatched_files: true
