@@ -76,7 +76,8 @@
     if (!tab) return "";
     /* a aba Início é a aba padrão, como no site: nada escrito na barra */
     if (tab.kind === "internal") return pageKeyOf(tab) === "inicio" ? "" : RF.pageScheme(pageKeyOf(tab));
-    return tab.url || "";
+    /* a marca da janela embutida não aparece na barra de endereço */
+    return String(tab.url || "").replace(/([?&])embed=1&?/, "$1").replace(/[?&]$/, "");
   }
 
   function applySettings() {
