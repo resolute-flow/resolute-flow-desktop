@@ -141,8 +141,13 @@
     reveal: function (path) {
       if (path && bridge.reveal) bridge.reveal(path);
     },
-    accountConnect: function () {
-      if (bridge.accountConnect) bridge.accountConnect();
+    accountLogin: function (email, password) {
+      if (bridge.accountLogin) return bridge.accountLogin(email, password);
+      return Promise.resolve({ ok: false, error: "Este app não consegue entrar sozinho." });
+    },
+    accountProfile: function (patch) {
+      if (bridge.accountProfile) return bridge.accountProfile(patch);
+      return Promise.resolve({ ok: false, error: "Este app não consegue salvar o perfil." });
     },
     accountRefresh: function () {
       if (bridge.accountRefresh) bridge.accountRefresh();
