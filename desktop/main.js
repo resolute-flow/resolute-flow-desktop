@@ -491,6 +491,72 @@ function logoutAccount() {
   sendToast("Você saiu da conta");
 }
 
+/* ── a conta entrou no site, dentro da aba ───────────────────────────────
+   Quem cria a conta ou entra pelo site fica logado na aba, e a sessão do site
+   mora no armazenamento daquela página. O app lê esse token, troca por uma
+   sessão do navegador no servidor e passa a mostrar a conta — sem pedir e-mail
+   e senha de novo. */
+let siteTokenTried = "";
+
+async function captureSiteSession(tab, options) {
+  if (account && account.access_token) return true;
+  if (!tab || !tab.view || !win || win.isDestroyed()) return false;
+
+  let host = "";
+  try {
+    host = new URL(tab.view.webContents.getURL()).host.replace(/^www\./, "");
+  } catch {
+    return false;
+  }
+  if (host !== DOMAIN) return false;
+
+  let token = "";
+  try {
+    token = await tab.view.webContents.executeJavaScript(
+      '(() => { try { return localStorage.getItem("base44_access_token") || localStorage.getItem("token") || ""; } catch (e) { return ""; } })()',
+      true
+    );
+  } catch {
+    return false;
+  }
+
+  token = String(token || "").trim();
+  if (!token || token.length > 4000) return false;
+  if (siteTokenTried === token && !options?.manual) return false;
+  siteTokenTried = token;
+
+  try {
+    const result = await requestJson(`${SITE}/api/public-routes/sessao`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    if (result.status === 200 && result.body && result.body.access_token) {
+      account = {
+        access_token: result.body.access_token,
+        account: result.body.account || {},
+        at: Date.now(),
+      };
+      saveAccount(account);
+      emit();
+      sendToast("Conta conectada pelo site");
+      return true;
+    }
+  } catch (error) {
+    logLine("conta", error);
+  }
+
+  return false;
+}
+
+async function syncFromSite() {
+  if (account && account.access_token) return { ok: true };
+  for (const tab of tabs) {
+    if (await captureSiteSession(tab, { manual: true })) return { ok: true };
+  }
+  return { ok: false, error: "Entre no site primeiro — depois volte aqui." };
+}
+
 /* ── downloads ──────────────────────────────────────────────────────────── */
 
 function trackDownloads() {
@@ -575,6 +641,9 @@ function wireTab(tab) {
       /* página fechando */
     }
     emit();
+    /* o site terminou de carregar: se a conta entrou ali dentro, o app
+       aproveita a sessão da aba e deixa de ser visitante */
+    captureSiteSession(tab).catch((error) => logLine("conta", error));
   });
   contents.on("did-navigate", (_event, url) => {
     if (!/^https?:/i.test(url)) return;
@@ -1072,6 +1141,7 @@ ipcMain.on("rf:metrics", (_event, metrics) => {
 /* conta — o login e as mudanças de perfil vão direto ao banco do site */
 ipcMain.handle("rf:account-login", (_event, credentials) => loginAccount(credentials));
 ipcMain.handle("rf:account-profile", (_event, patch) => saveProfileAccount(patch));
+ipcMain.handle("rf:account-sync", () => syncFromSite());
 ipcMain.on("rf:account-refresh", () => refreshAccount());
 ipcMain.on("rf:account-logout", () => logoutAccount());
 
