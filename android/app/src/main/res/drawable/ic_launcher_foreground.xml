@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- a marca do ResoluteFlow: a lâmina de fluxo atravessa a órbita aberta e
+     escapa rumo à fagulha. Mesmo desenho do ResoluteMark do site (40x40). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:scaleX="1.62"
+        android:scaleY="1.62"
+        android:translateX="15.75"
+        android:translateY="27.4">
+
+        <!-- a órbita, aberta no canto do fluxo -->
+        <path
+            android:pathData="M34.28 14.8A15.2 15.2 0 1 1 22.64 5.03"
+            android:strokeColor="#29BFFF"
+            android:strokeAlpha="0.9"
+            android:strokeWidth="1.9"
+            android:strokeLineCap="round" />
+
+        <path
+            android:pathData="M14.2 30.05A11.6 11.6 0 0 1 8.8 17"
+            android:strokeColor="#29BFFF"
+            android:strokeAlpha="0.22"
+            android:strokeWidth="1.4"
+            android:strokeLineCap="round" />
+
+        <!-- rastro atrás da lâmina -->
+        <path
+            android:pathData="M29.5 12.6Q27 23.6 13.2 30.6Q19.6 24.4 29.5 12.6Z"
+            android:fillColor="#29BFFF"
+            android:fillAlpha="0.32" />
+
+        <!-- a lâmina de fluxo -->
+        <path
+            android:pathData="M31.5 8.5Q30.5 24.5 10.5 29Q19 20 31.5 8.5Z"
+            android:fillColor="#35C6FF" />
+
+        <path
+            android:pathData="M31.5 8.5Q30.5 24.5 10.5 29"
+            android:strokeColor="#EAF6FF"
+            android:strokeAlpha="0.38"
+            android:strokeWidth="0.85"
+            android:strokeLineCap="round" />
+
+        <!-- a fagulha, do outro lado do vão -->
+        <path
+            android:pathData="M35.4,2.2 A3,3 0 0 1 35.4,8.2 A3,3 0 0 1 35.4,2.2 Z"
+            android:fillColor="#29BFFF"
+            android:fillAlpha="0.16" />
+
+        <path
+            android:pathData="M35.4,3.95 A1.25,1.25 0 0 1 35.4,6.45 A1.25,1.25 0 0 1 35.4,3.95 Z"
+            android:fillColor="#5BD2FF" />
+    </group>
+</vector>
