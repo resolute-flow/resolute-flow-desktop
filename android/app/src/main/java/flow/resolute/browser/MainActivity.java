@@ -25,6 +25,16 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 /* O ResoluteFlow no Android, com a mesma moldura do app de PC.
    A moldura — trilho, abas, barra de endereço, páginas internas — é código
    bruto guardado dentro do APK (assets) e desenhada por uma WebView local. Os
@@ -34,10 +44,14 @@ public class MainActivity extends Activity {
 
     private static final String START = "file:///android_asset/index.html";
     private static final int SHELL = Color.parseColor("#05070D");
+    private static final String SITE = "https://resoluteflow.base44.app";
 
     private FrameLayout root;
     private WebView chrome;
     private WebView content;
+
+    /* a conta fala com o banco do site fora da linha da tela */
+    private final ExecutorService net = Executors.newSingleThreadExecutor();
 
     private boolean wanted = false;   /* a aba ativa é um site */
     private boolean overlay = false;  /* menu ou sugestões abertos por cima */
@@ -225,6 +239,92 @@ public class MainActivity extends Activity {
         content.setVisibility(overlay ? View.INVISIBLE : View.VISIBLE);
     }
 
+    /* ── conta: o login vai daqui direto ao banco do site ───────────── */
+
+    private static class Reply {
+        int status = 0;
+        JSONObject body = new JSONObject();
+    }
+
+    private Reply send(String url, String method, String body, String token) {
+        Reply reply = new Reply();
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(url).openConnection();
+            connection.setRequestMethod(method);
+            connection.setConnectTimeout(12000);
+            connection.setReadTimeout(12000);
+            connection.setRequestProperty("accept", "application/json");
+            if (body != null) {
+                connection.setDoOutput(true);
+                connection.setRequestProperty("content-type", "application/json");
+                OutputStream out = connection.getOutputStream();
+                out.write(body.getBytes(StandardCharsets.UTF_8));
+                out.close();
+            }
+            if (token != null && !token.isEmpty()) {
+                connection.setRequestProperty("authorization", "Bearer " + token);
+            }
+
+            reply.status = connection.getResponseCode();
+            InputStream stream = reply.status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            if (stream != null) {
+                BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
+                StringBuilder text = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) text.append(line);
+                reader.close();
+                if (text.length() > 0) reply.body = new JSONObject(text.toString());
+            }
+        } catch (Exception error) {
+            reply.status = 0;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+        return reply;
+    }
+
+    /* a moldura recebe a resposta em window.RFAndroidAccount */
+    private void answer(JSONObject result) {
+        if (chrome == null) return;
+        final String payload = result.toString();
+        chrome.post(() -> {
+            if (chrome == null) return;
+            chrome.evaluateJavascript(
+                    "window.RFAndroidAccount && window.RFAndroidAccount(" + JSONObject.quote(payload) + ")", null);
+        });
+    }
+
+    private JSONObject failure(String message) {
+        JSONObject out = new JSONObject();
+        try {
+            out.put("ok", false);
+            out.put("error", message);
+        } catch (Exception ignored) {
+            /* nada a fazer */
+        }
+        return out;
+    }
+
+    private JSONObject expired() {
+        JSONObject out = failure("A sessão expirou — entre de novo.");
+        try {
+            out.put("expired", true);
+        } catch (Exception ignored) {
+            /* nada a fazer */
+        }
+        return out;
+    }
+
+    private String messageFor(Reply reply) {
+        String code = reply.body.optString("error", "");
+        if (reply.status == 0) return "Sem conexão com o site.";
+        if (reply.status == 401 || code.equals("invalid_credentials")) return "E-mail ou senha incorretos.";
+        if (code.equals("email_unverified")) return "Confirme seu e-mail no site antes de entrar.";
+        if (code.equals("mfa_required")) return "Sua conta pede o segundo fator — entre pelo site uma vez.";
+        return "Não foi possível entrar agora.";
+    }
+
     /* ── a ponte que a moldura chama ────────────────────────────────── */
 
     private class Bridge {
@@ -307,6 +407,96 @@ public class MainActivity extends Activity {
         public void exit() {
             runOnUiThread(MainActivity.this::finish);
         }
+
+        /* entrada na conta, direto no banco do site */
+        @JavascriptInterface
+        public void login(String json) {
+            net.execute(() -> {
+                JSONObject body;
+                try {
+                    body = new JSONObject(json);
+                } catch (Exception error) {
+                    answer(failure("Não foi possível entrar agora."));
+                    return;
+                }
+
+                Reply reply = send(SITE + "/api/public-routes/entrar", "POST", body.toString(), null);
+                if (reply.status == 200) {
+                    JSONObject out = new JSONObject();
+                    try {
+                        out.put("ok", true);
+                        out.put("access_token", reply.body.optString("access_token", ""));
+                        out.put("account", reply.body.optJSONObject("account"));
+                    } catch (Exception ignored) {
+                        /* resposta incompleta: a moldura trata como falha */
+                    }
+                    answer(out);
+                    return;
+                }
+
+                answer(failure(messageFor(reply)));
+            });
+        }
+
+        /* o que o app grava no perfil do site: nome e biografia */
+        @JavascriptInterface
+        public void profile(String json) {
+            net.execute(() -> {
+                JSONObject body = new JSONObject();
+                String token;
+                try {
+                    JSONObject parsed = new JSONObject(json);
+                    token = parsed.optString("access_token", "");
+                    body.put("display_name", parsed.optString("display_name", ""));
+                    body.put("bio", parsed.optString("bio", ""));
+                } catch (Exception error) {
+                    answer(failure("Não foi possível salvar agora."));
+                    return;
+                }
+
+                Reply reply = send(SITE + "/api/public-routes/conta", "POST", body.toString(), token);
+                if (reply.status == 200) {
+                    JSONObject out = new JSONObject();
+                    try {
+                        out.put("ok", true);
+                        out.put("account", reply.body.optJSONObject("account"));
+                    } catch (Exception ignored) {
+                        /* resposta incompleta */
+                    }
+                    answer(out);
+                    return;
+                }
+                if (reply.status == 401) {
+                    answer(expired());
+                    return;
+                }
+                answer(failure("Não foi possível salvar agora."));
+            });
+        }
+
+        /* conferir a sessão guardada neste aparelho */
+        @JavascriptInterface
+        public void refresh(String token) {
+            net.execute(() -> {
+                Reply reply = send(SITE + "/api/id/me", "GET", null, token);
+                if (reply.status == 200) {
+                    JSONObject out = new JSONObject();
+                    try {
+                        out.put("ok", true);
+                        out.put("account", reply.body.optJSONObject("account"));
+                    } catch (Exception ignored) {
+                        /* resposta incompleta */
+                    }
+                    answer(out);
+                    return;
+                }
+                if (reply.status == 401) {
+                    answer(expired());
+                    return;
+                }
+                answer(failure("Não foi possível atualizar agora."));
+            });
+        }
     }
 
     /* ── ciclo de vida ─────────────────────────────────────────────── */
@@ -336,6 +526,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        net.shutdownNow();
         if (content != null) {
             content.loadUrl("about:blank");
             content.destroy();
