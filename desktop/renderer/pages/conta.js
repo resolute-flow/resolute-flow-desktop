@@ -173,12 +173,27 @@
             button.innerHTML = RF.icon("user", 15) + "Entrar";
           }
 
+          /* o botão nunca fica preso em "Entrando…": se o site não responder,
+             a tela volta a pedir a entrada em vez de esperar para sempre */
+          var settled = false;
+          var guard = setTimeout(function () {
+            if (settled) return;
+            settled = true;
+            fail("Sem conexão com o site. Tente de novo.");
+          }, 22000);
+
           Promise.resolve(ctx.accountLogin(email, password))
             .then(function (result) {
+              if (settled) return;
+              settled = true;
+              clearTimeout(guard);
               if (result && result.ok) return;
               fail((result && result.error) || "Não foi possível entrar agora.");
             })
             .catch(function () {
+              if (settled) return;
+              settled = true;
+              clearTimeout(guard);
               fail("Sem conexão com o site.");
             });
         });
