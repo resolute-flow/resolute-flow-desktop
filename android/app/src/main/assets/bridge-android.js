@@ -6,7 +6,7 @@
    própria moldura. Nenhuma página do app é buscada na web. */
 (function () {
   var SITE = "https://resoluteflow.base44.app";
-  var VERSION = "1.6.0";
+  var VERSION = "1.6.1";
 
   /* painéis que só o site sabe desenhar (admin e Owner): abrem a página real */
   var SITE_PAGES = {
@@ -17,6 +17,11 @@
     admin: "/admin",
     owner: "/owner",
   };
+
+  /* a página abre sozinha na aba (?embed=1): a moldura do app já está em volta */
+  function sitePageUrl(slug) {
+    return SITE + SITE_PAGES[slug] + "?embed=1";
+  }
 
   var ALIASES = {
     "nova-aba": "inicio",
@@ -176,7 +181,7 @@
     var internal = /^(?:resoluteflow|rf):\/\/(.*)$/i.exec(value);
     if (internal) {
       var slug = internal[1].replace(/\/+$/, "").toLowerCase();
-      if (SITE_PAGES[slug]) return { kind: "web", url: SITE + SITE_PAGES[slug] };
+      if (SITE_PAGES[slug]) return { kind: "web", url: sitePageUrl(slug) };
       var key = ALIASES[slug];
       if (key) return { kind: "internal", page: key };
       return { kind: "web", url: searchUrl(value) };
@@ -363,7 +368,7 @@
     goPage: function (key) {
       var slug = String(key || "").toLowerCase();
       if (SITE_PAGES[slug]) {
-        pushEntry({ kind: "web", url: SITE + SITE_PAGES[slug] });
+        pushEntry({ kind: "web", url: sitePageUrl(slug) });
         return;
       }
 
