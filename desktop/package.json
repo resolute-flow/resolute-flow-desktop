@@ -1,0 +1,20 @@
+{
+  "name": "resoluteflow-desktop",
+  "productName": "ResoluteFlow",
+  "version": "1.5.9",
+  "description": "ResoluteFlow — navegador completo, com a interface e as páginas escritas em código próprio dentro do app, e a conta do site em todos os lugares.",
+  "author": {
+    "name": "ResoluteFlow",
+    "email": "developer@Resolute.flow"
+  },
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^22.3.27",
+    "electron-builder": "^25.1.8"
+  }
+}
