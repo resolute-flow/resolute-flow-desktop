@@ -1,9 +1,8 @@
 # Cole este arquivo no repositório, em: .github/workflows/android-apk.yml
-# (o app do Base44 não tem permissão de criar arquivos de workflow sozinho)
 #
-# Ele gera o ResoluteFlow.apk e publica em Releases.
-# Depois de rodar uma vez, o download fica em:
-#   https://github.com/<usuario>/<repositorio>/releases/download/android/ResoluteFlow.apk
+# Ele gera o ResoluteFlow.apk e publica em Releases (tag "android").
+# Depois de rodar uma vez, o botão do site baixa o arquivo por:
+#   /api/public-routes/apk  (o app entrega o arquivo, sem abrir o GitHub)
 #
 # O APK é uma casca nativa: cada site abre numa WebView de verdade, sem moldura,
 # então nenhum site é recusado por proibir iframe.
@@ -31,10 +30,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Instalar o SDK do Android
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" || true
+      # o runner já traz o SDK do Android: nenhum passo extra de instalação
+      - name: Conferir o SDK do Android
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
+          ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms" || true
+          ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" || true
 
       - uses: gradle/actions/setup-gradle@v3
         with:
