@@ -153,6 +153,10 @@
     accountRefresh: function () {
       if (bridge.accountRefresh) bridge.accountRefresh();
     },
+    accountSync: function () {
+      if (bridge.accountSync) return bridge.accountSync();
+      return Promise.resolve({ ok: false, error: "Este app não consegue verificar agora." });
+    },
     accountLogout: function () {
       if (bridge.accountLogout) bridge.accountLogout();
     },
