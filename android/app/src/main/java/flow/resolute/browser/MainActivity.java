@@ -91,13 +91,6 @@ public class MainActivity extends Activity {
         chrome.setHorizontalScrollBarEnabled(false);
         chrome.addJavascriptInterface(new Bridge(), "RFAndroid");
 
-        chrome.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onConsoleMessage(android.webkit.ConsoleMessage message) {
-                /* o console da moldura não tem para onde ir: segue em silêncio */
-            }
-        });
-
         chrome.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
