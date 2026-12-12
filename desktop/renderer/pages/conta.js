@@ -107,7 +107,11 @@
       '<button class="btn" type="button" data-site>' +
       RF.icon("external", 15) +
       "Criar conta no site</button>" +
-      "</div></form>" +
+      "</div>" +
+      '<button class="btn" type="button" data-guest style="width: 100%; justify-content: center; margin-top: 10px">' +
+      RF.icon("globe", 15) +
+      "Entrar como visitante (sem conta)</button>" +
+      "</form>" +
       '<p class="note" style="margin-top: 14px">Para usar o Resolute ID você precisa de um endereço @Resolute.flow — ele é criado no seu perfil do site, em um clique.</p>' +
       "</div></div>"
     );
@@ -238,6 +242,14 @@
       root.querySelectorAll("[data-site]").forEach(function (button) {
         button.addEventListener("click", function () {
           ctx.newTab(RF.PERFIL);
+        });
+      });
+
+      /* sem conta: o navegador abre do mesmo jeito — o que é da conta fica para depois */
+      root.querySelectorAll("[data-guest]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          ctx.goPage("inicio");
+          ctx.toast("Você está navegando como visitante");
         });
       });
     },
