@@ -107,6 +107,9 @@
       '<button class="btn" type="button" data-site>' +
       RF.icon("external", 15) +
       "Criar conta no site</button>" +
+      '<button class="btn" type="button" data-sync>' +
+      RF.icon("refresh", 15) +
+      "Já entrei no site</button>" +
       "</div>" +
       '<button class="btn" type="button" data-guest style="width: 100%; justify-content: center; margin-top: 10px">' +
       RF.icon("globe", 15) +
@@ -257,6 +260,28 @@
       root.querySelectorAll("[data-site]").forEach(function (button) {
         button.addEventListener("click", function () {
           ctx.newTab(RF.PERFIL);
+        });
+      });
+
+      /* quem entrou pelo site não digita nada de novo: o app pega a sessão
+         que ficou guardada na aba do site e vira a conta daqui */
+      root.querySelectorAll("[data-sync]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          var original = button.innerHTML;
+          button.disabled = true;
+          button.textContent = "Verificando…";
+          Promise.resolve(ctx.accountSync())
+            .then(function (result) {
+              if (result && result.ok) return;
+              button.disabled = false;
+              button.innerHTML = original;
+              ctx.toast((result && result.error) || "Entre no site primeiro");
+            })
+            .catch(function () {
+              button.disabled = false;
+              button.innerHTML = original;
+              ctx.toast("Sem conexão com o site");
+            });
         });
       });
 
