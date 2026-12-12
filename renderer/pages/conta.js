@@ -1,6 +1,7 @@
-/* A conta do navegador é a mesma do site. Aqui o usuário entra pela tela de
-   login do ResoluteFlow, autoriza o navegador e passa a ver nome, endereço
-   @Resolute.flow e e-mail — o token fica guardado no processo principal. */
+/* A conta do navegador é a mesma do site — mas a entrada acontece aqui: o app
+   manda e-mail e senha direto para o banco do ResoluteFlow e recebe a sessão
+   de volta. Nenhuma aba do site precisa abrir para entrar. A mesma tela vale
+   no .exe e no APK. */
 (function () {
   RF.pages = RF.pages || {};
 
@@ -13,6 +14,28 @@
       "</b><p>" +
       RF.ui.esc(text) +
       "</p></div>"
+    );
+  }
+
+  function profileForm(account) {
+    return (
+      '<div class="panel" style="margin-top: 14px">' +
+      '<div class="panel-head"><b>Editar perfil</b><span class="badge">grava no site</span></div>' +
+      '<div class="panel-body">' +
+      '<form data-profile>' +
+      '<div class="field" style="margin-bottom: 10px"><label class="note" for="pf-name">Nome</label>' +
+      '<input class="input" id="pf-name" name="display_name" maxlength="60" value="' +
+      RF.ui.esc(account.name || "") +
+      '" placeholder="Como você aparece nos sites"></div>' +
+      '<div class="field" style="margin-bottom: 10px"><label class="note" for="pf-bio">Biografia</label>' +
+      '<textarea class="textarea" id="pf-bio" name="bio" maxlength="200" placeholder="Uma linha sobre você">' +
+      RF.ui.esc(account.bio || "") +
+      "</textarea></div>" +
+      '<p class="note" data-profile-error hidden style="color: var(--danger, #ff6b81)"></p>' +
+      '<button class="btn primary" type="submit">' +
+      RF.icon("check", 15) +
+      "Salvar no site</button>" +
+      "</form></div></div>"
     );
   }
 
@@ -38,32 +61,23 @@
       '<button class="btn" data-refresh>' +
       RF.icon("reload", 15) +
       "Atualizar</button>" +
-      '<button class="btn" data-site>' +
-      RF.icon("external", 15) +
-      "Meu perfil</button>" +
       '<button class="btn danger" data-logout>' +
       RF.icon("power", 15) +
       "Sair</button>" +
       "</div></div>" +
 
+      profileForm(account) +
+
       '<div class="panel" style="margin-top: 14px">' +
       '<div class="panel-head"><b>O que o site compartilhou</b>' +
       '<span class="badge">Resolute ID</span></div>' +
       '<div class="panel-body">' +
-      '<div class="setting-row"><div class="setting-text"><b>Nome</b><small>Como você aparece nos sites</small></div><span class="note">' +
-      RF.ui.esc(account.name || "—") +
-      "</span></div>" +
       '<div class="setting-row"><div class="setting-text"><b>Endereço</b><small>Seu login em qualquer site .Resolute</small></div><span class="note">' +
       RF.ui.esc(account.address || "—") +
       "</span></div>" +
       '<div class="setting-row"><div class="setting-text"><b>E-mail</b><small>Contato da conta</small></div><span class="note">' +
       RF.ui.esc(account.email || "—") +
       "</span></div>" +
-      (account.bio
-        ? '<div class="setting-row"><div class="setting-text"><b>Biografia</b><small>Sua descrição no perfil</small></div><span class="note">' +
-          RF.ui.esc(account.bio) +
-          "</span></div>"
-        : "") +
       (since
         ? '<div class="setting-row"><div class="setting-text"><b>Conectada em</b><small>Quando o navegador recebeu esta sessão</small></div><span class="note">' +
           RF.ui.esc(since) +
@@ -71,41 +85,33 @@
         : "") +
       "</div></div>" +
 
-      '<p class="note" style="margin-top: 14px">O token da sessão fica guardado apenas neste PC, no processo do navegador. Nenhum site aberto nas abas consegue lê-lo.</p>'
+      '<p class="note" style="margin-top: 14px">O token da sessão fica guardado apenas neste aparelho, dentro do navegador. Nenhum site aberto nas abas consegue lê-lo.</p>'
     );
   }
 
-  function disconnected(pending) {
-    if (pending) {
-      return (
-        '<div class="account-card">' +
-        '<span class="avatar lg" style="background: var(--panel-2); color: var(--accent)">' +
-        RF.icon("lock", 20) +
-        "</span>" +
-        '<div class="who"><b>Terminando o login…</b><small>Conclua a entrada na aba que abriu o site do ResoluteFlow. Assim que você autorizar, esta página se atualiza sozinha.</small></div>' +
-        '<div class="page-actions"><button class="btn" data-site>' +
-        RF.icon("external", 15) +
-        "Abrir o site</button></div>" +
-        "</div>"
-      );
-    }
-
+  function login() {
     return (
       '<div class="panel"><div class="panel-body">' +
-      '<div class="steps">' +
-      step("01", "Abrir o login do site", "O navegador abre a mesma tela de entrada do ResoluteFlow, com a sua conta de sempre.") +
-      step("02", "Entrar", "E-mail e senha do site. Se você ainda não tem conta, crie por lá mesmo.") +
-      step("03", "Autorizar", "Você permite que o navegador veja seu nome, endereço @Resolute.flow e e-mail.") +
-      "</div>" +
-      '<div class="divider"></div>' +
+      '<div class="sec-head" style="margin-top: 0"><h2>Entrar na sua conta</h2></div>' +
+      '<p class="note">E-mail e senha do ResoluteFlow. O login sai daqui direto para o banco do site — nenhuma aba precisa abrir.</p>' +
+      '<form data-login style="margin-top: 12px">' +
+      '<div class="field" style="margin-bottom: 10px"><label class="note" for="in-email">E-mail</label>' +
+      '<input class="input" id="in-email" name="email" type="email" autocomplete="username" placeholder="voce@email.com"></div>' +
+      '<div class="field" style="margin-bottom: 10px"><label class="note" for="in-pass">Senha</label>' +
+      '<input class="input" id="in-pass" name="password" type="password" autocomplete="current-password" placeholder="Sua senha"></div>' +
+      '<p class="note" data-login-error hidden style="color: var(--danger, #ff6b81)"></p>' +
       '<div class="chips">' +
-      '<button class="btn primary" data-connect>' +
+      '<button class="btn primary" type="submit">' +
       RF.icon("user", 15) +
-      "Entrar com a conta do site</button>" +
-      '<button class="btn" data-site>' +
+      "Entrar</button>" +
+      '<button class="btn" type="button" data-site>' +
       RF.icon("external", 15) +
-      "Abrir o site</button>" +
+      "Criar conta no site</button>" +
       "</div>" +
+      '<button class="btn" type="button" data-guest style="width: 100%; justify-content: center; margin-top: 10px">' +
+      RF.icon("globe", 15) +
+      "Entrar como visitante (sem conta)</button>" +
+      "</form>" +
       '<p class="note" style="margin-top: 14px">Para usar o Resolute ID você precisa de um endereço @Resolute.flow — ele é criado no seu perfil do site, em um clique.</p>' +
       "</div></div>"
     );
@@ -126,7 +132,7 @@
           : '<span class="badge" style="border-color: var(--line); color: var(--text-3); background: transparent">sem conta</span>'
       );
 
-      var body = account.connected ? connected(account) : disconnected(account.pending);
+      var body = account.connected ? connected(account) : login();
 
       return (
         '<div class="page-in">' +
@@ -136,17 +142,85 @@
         '<div class="steps">' +
         step("id", "Uma conta, todos os sites", "O ResoluteFlow empresta a sua identidade para sites .Resolute sem senha nova em cada um.") +
         step("escopo", "Você escolhe o que vai", "O site recebe nome, endereço e e-mail. Nunca a sua senha.") +
-        step("sessão", "Dá para encerrar quando quiser", "Sair aqui apaga a sessão deste PC. No site, cada app autorizado pode ser revogado.") +
+        step("sessão", "Dá para encerrar quando quiser", "Sair aqui apaga a sessão deste aparelho. No site, cada app autorizado pode ser revogado.") +
         "</div></div>" +
         "</div>"
       );
     },
 
     bind: function (root, ctx) {
-      var connect = root.querySelector("[data-connect]");
-      if (connect) {
-        connect.addEventListener("click", function () {
-          ctx.accountConnect();
+      var loginForm = root.querySelector("[data-login]");
+      if (loginForm) {
+        var loginError = root.querySelector("[data-login-error]");
+        loginForm.addEventListener("submit", function (event) {
+          event.preventDefault();
+          var button = loginForm.querySelector("button[type=submit]");
+          var email = loginForm.elements.email.value.trim();
+          var password = loginForm.elements.password.value;
+          if (!email || !password) {
+            loginError.textContent = "Informe e-mail e senha.";
+            loginError.hidden = false;
+            return;
+          }
+          loginError.hidden = true;
+          button.disabled = true;
+          button.textContent = "Entrando…";
+
+          function fail(message) {
+            loginError.textContent = message;
+            loginError.hidden = false;
+            button.disabled = false;
+            button.innerHTML = RF.icon("user", 15) + "Entrar";
+          }
+
+          Promise.resolve(ctx.accountLogin(email, password))
+            .then(function (result) {
+              if (result && result.ok) return;
+              fail((result && result.error) || "Não foi possível entrar agora.");
+            })
+            .catch(function () {
+              fail("Sem conexão com o site.");
+            });
+        });
+      }
+
+      var profileFormEl = root.querySelector("[data-profile]");
+      if (profileFormEl) {
+        var profileError = root.querySelector("[data-profile-error]");
+        profileFormEl.addEventListener("submit", function (event) {
+          event.preventDefault();
+          var button = profileFormEl.querySelector("button[type=submit]");
+          var displayName = profileFormEl.elements.display_name.value.trim();
+          var bio = profileFormEl.elements.bio.value.trim();
+
+          if (displayName.length < 2) {
+            profileError.textContent = "O nome precisa de pelo menos 2 letras.";
+            profileError.hidden = false;
+            return;
+          }
+
+          profileError.hidden = true;
+          button.disabled = true;
+          button.textContent = "Salvando…";
+
+          function fail(message) {
+            profileError.textContent = message;
+            profileError.hidden = false;
+            button.disabled = false;
+            button.innerHTML = RF.icon("check", 15) + "Salvar no site";
+          }
+
+          Promise.resolve(ctx.accountProfile({ display_name: displayName, bio: bio }))
+            .then(function (result) {
+              if (result && result.ok) {
+                ctx.rerender();
+                return;
+              }
+              fail((result && result.error) || "Não foi possível salvar agora.");
+            })
+            .catch(function () {
+              fail("Sem conexão com o site.");
+            });
         });
       }
 
@@ -160,7 +234,7 @@
       var logout = root.querySelector("[data-logout]");
       if (logout) {
         logout.addEventListener("click", function () {
-          if (!window.confirm("Sair da conta neste PC?")) return;
+          if (!window.confirm("Sair da conta neste aparelho?")) return;
           ctx.accountLogout();
         });
       }
@@ -168,6 +242,14 @@
       root.querySelectorAll("[data-site]").forEach(function (button) {
         button.addEventListener("click", function () {
           ctx.newTab(RF.PERFIL);
+        });
+      });
+
+      /* sem conta: o navegador abre do mesmo jeito — o que é da conta fica para depois */
+      root.querySelectorAll("[data-guest]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          ctx.goPage("inicio");
+          ctx.toast("Você está navegando como visitante");
         });
       });
     },
