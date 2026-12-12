@@ -73,6 +73,79 @@
   /* o que a WebView do site está mostrando agora */
   var view = { url: "", title: "", canBack: false, canForward: false, loading: false };
 
+  /* ── conta ──────────────────────────────────────────────────────────────
+     O login sai daqui direto para o banco do site, por uma requisição feita
+     no lado nativo: a moldura local não abre o site só para entrar. A sessão
+     fica guardada neste aparelho. */
+
+  var ACCOUNT_KEY = "rf.conta";
+
+  function loadAccount() {
+    try {
+      var raw = JSON.parse(window.localStorage.getItem(ACCOUNT_KEY) || "null");
+      if (raw && raw.access_token) return raw;
+    } catch (error) {
+      /* sem sessão guardada */
+    }
+    return null;
+  }
+
+  var account = loadAccount();
+  var accountWaiters = [];
+
+  function accountState() {
+    if (!account || !account.account) return { connected: false, pending: false };
+    return {
+      connected: true,
+      pending: false,
+      name: account.account.name || "",
+      address: account.account.address || "",
+      email: account.account.email || "",
+      handle: account.account.handle || "",
+      bio: account.account.bio || "",
+      avatar: account.account.avatar || "",
+      since: account.at || 0,
+    };
+  }
+
+  function saveAccount(next) {
+    account = next;
+    try {
+      if (next) window.localStorage.setItem(ACCOUNT_KEY, JSON.stringify(next));
+      else window.localStorage.removeItem(ACCOUNT_KEY);
+    } catch (error) {
+      /* armazenamento cheio ou bloqueado */
+    }
+  }
+
+  function settle(result) {
+    var waiters = accountWaiters;
+    accountWaiters = [];
+    for (var i = 0; i < waiters.length; i++) {
+      try {
+        waiters[i](result);
+      } catch (error) {
+        /* uma tela que falha não derruba a outra */
+      }
+    }
+  }
+
+  /* uma pergunta por vez ao lado nativo; a resposta volta em RFAndroidAccount */
+  function ask(method, payload) {
+    return new Promise(function (resolve) {
+      if (!host || typeof host[method] !== "function") {
+        resolve({ ok: false, error: "Este app não consegue falar com o site." });
+        return;
+      }
+      accountWaiters.push(resolve);
+      try {
+        host[method](payload);
+      } catch (error) {
+        settle({ ok: false, error: "Falha ao falar com o site." });
+      }
+    });
+  }
+
   function makeTab(entry) {
     return { id: "rf-a-" + ++seq, entries: [entry], pos: 0 };
   }
@@ -181,7 +254,7 @@
       activeId: activeId,
       version: VERSION,
       chrome: "android",
-      account: { connected: false },
+      account: accountState(),
       downloads: [],
     };
     for (var i = 0; i < listeners.length; i++) {
@@ -352,18 +425,62 @@
       call1("external", String(url || ""));
     },
 
-    /* a conta é a do site: o login abre numa aba e volta como sessão */
-    accountConnect: function () {
-      pushEntry({ kind: "web", url: SITE + "/login" });
+    /* a conta é a do site, mas o login é enviado daqui mesmo */
+    accountLogin: function (email, password) {
+      return ask(
+        "login",
+        JSON.stringify({ email: String(email || ""), password: String(password || "") })
+      );
+    },
+    accountProfile: function (patch) {
+      if (!account || !account.access_token) {
+        return Promise.resolve({ ok: false, error: "Entre na sua conta primeiro." });
+      }
+      return ask(
+        "profile",
+        JSON.stringify({
+          access_token: account.access_token,
+          display_name: String((patch && patch.display_name) || ""),
+          bio: String((patch && patch.bio) || ""),
+        })
+      );
     },
     accountRefresh: function () {
-      emit();
+      if (!account || !account.access_token) return;
+      ask("refresh", account.access_token);
     },
     accountLogout: function () {
-      pushEntry({ kind: "web", url: SITE + "/perfil" });
+      saveAccount(null);
+      emit();
     },
 
     reveal: function () {},
+  };
+
+  /* a resposta do lado nativo para o login, o perfil e a atualização */
+  window.RFAndroidAccount = function (raw) {
+    var payload = {};
+    try {
+      payload = JSON.parse(String(raw || "{}"));
+    } catch (error) {
+      payload = { ok: false };
+    }
+
+    if (payload.ok && payload.access_token) {
+      saveAccount({ access_token: payload.access_token, account: payload.account || {}, at: Date.now() });
+      emit();
+    } else if (payload.ok && payload.account) {
+      if (account) {
+        account.account = payload.account;
+        saveAccount(account);
+      }
+      emit();
+    } else if (payload.expired) {
+      saveAccount(null);
+      emit();
+    }
+
+    settle({ ok: Boolean(payload.ok), error: payload.error || "" });
   };
 
   /* ── o que a WebView do site conta de volta ─────────────────────────────── */
