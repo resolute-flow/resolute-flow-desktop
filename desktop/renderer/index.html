@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <title>ResoluteFlow</title>
+    <link rel="stylesheet" href="shell.css" />
+    <link rel="stylesheet" href="pages.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="rail" id="rail" aria-label="Barra lateral">
+        <button class="rail-brand" id="rail-mark" data-page="inicio" data-sfx="nav" title="ResoluteFlow — início"></button>
+
+        <nav class="rail-nav" aria-label="Principal">
+          <div class="rail-group">
+            <button class="rail-btn" data-page="inicio" data-icon="home" data-label="Início" data-sfx="nav" title="Início"></button>
+            <button class="rail-btn" data-page="historico" data-icon="history" data-label="Histórico" data-sfx="nav" title="Histórico"></button>
+            <button class="rail-btn" data-page="favoritos" data-icon="star" data-label="Favoritos" data-sfx="nav" title="Favoritos"></button>
+          </div>
+
+          <div class="rail-group">
+            <span class="rail-rule"></span>
+            <button class="rail-btn" data-page="diretorio" data-icon="compass" data-label="Diretório" data-sfx="nav" title="Diretório de sites"></button>
+            <button class="rail-btn" data-page="ferramentas" data-icon="wrench" data-label="Ferramentas" data-sfx="nav" title="Ferramentas"></button>
+            <button class="rail-btn" data-page="downloads" data-icon="download" data-label="Downloads" data-sfx="nav" title="Downloads">
+              <span class="rail-dot" id="dl-badge" hidden></span>
+            </button>
+          </div>
+
+          <div class="rail-group">
+            <span class="rail-rule"></span>
+            <button class="rail-btn" data-page="perfil" data-icon="profile" data-label="Perfil" data-sfx="nav" title="Seu perfil"></button>
+            <button class="rail-btn" data-page="id" data-icon="at" data-label="ID" data-sfx="nav" title="Resolute ID"></button>
+            <button class="rail-btn" data-page="conta" data-icon="user" data-label="Conta" data-sfx="nav" title="Sua conta"></button>
+            <button class="rail-btn" data-page="configuracoes" data-icon="tune" data-label="Ajustes" data-sfx="nav" title="Configurações"></button>
+          </div>
+
+          <div class="rail-group">
+            <span class="rail-rule"></span>
+            <button class="rail-btn" data-page="owner" data-icon="owner" data-label="Owner" data-sfx="nav" title="Painel do Owner"></button>
+            <button class="rail-btn" data-page="admin" data-icon="admin" data-label="Admin" data-sfx="nav" title="Painel administrativo"></button>
+            <button class="rail-btn" data-page="editor" data-icon="code" data-label="Editor" data-sfx="nav" title="Editor .Resolute"></button>
+          </div>
+        </nav>
+
+        <div class="rail-foot">
+          <span class="rail-rule"></span>
+          <button class="rail-btn" data-page="atalhos" data-icon="command" data-label="Atalhos" data-sfx="nav" title="Atalhos do teclado"></button>
+          <button class="rail-btn" data-page="sobre" data-icon="info" data-label="Sobre" data-sfx="nav" title="Sobre o ResoluteFlow"></button>
+
+          <span class="rail-rule rail-rule-tight"></span>
+
+          <button class="rail-account" id="rail-account" data-page="conta" data-sfx="nav" title="Sua conta">
+            <span id="rail-avatar">RF</span>
+          </button>
+          <button class="rail-logout" id="rail-logout" title="Entrar ou sair da conta" data-sfx="close"></button>
+        </div>
+      </aside>
+
+      <main class="stage">
+        <div class="stage-glow" aria-hidden="true"></div>
+
+        <div class="fx-layer" id="fx" aria-hidden="true">
+          <div class="rf-aurora"><i></i><i></i><i></i></div>
+          <div class="rf-spot"></div>
+        </div>
+
+        <section class="frame">
+          <div class="scan" aria-hidden="true"><span class="rf-scan-top"></span></div>
+
+          <div class="tabs-row" id="chrome">
+            <div class="tabs" id="tabs" role="tablist" aria-label="Abas"></div>
+
+            <button class="tab-new" id="new-tab" data-sfx="tabNew" title="Nova aba (Ctrl+T)" aria-label="Nova aba"></button>
+
+            <span class="vrule"></span>
+
+            <div class="tabs-tools">
+              <button class="chrome-btn" id="palette-btn" data-sfx="palette" title="Menu de comandos (Ctrl K)" aria-label="Menu de comandos"></button>
+              <button class="chrome-btn" id="private-btn" data-sfx="tabNew" title="Nova aba privada" aria-label="Nova aba privada">
+                <span id="private-glyph"></span>
+              </button>
+              <button class="chrome-btn dim" id="fullscreen-btn" data-sfx="toggle" title="Tela cheia" aria-label="Tela cheia"></button>
+              <button class="chrome-btn danger" id="close-tab" data-sfx="close" title="Fechar aba" aria-label="Fechar aba"></button>
+            </div>
+          </div>
+
+          <div class="toolbar" id="toolbar">
+            <div class="nav-group">
+              <button class="nav-btn" id="back" data-sfx="back" title="Voltar" aria-label="Voltar"></button>
+              <button class="nav-btn" id="forward" data-sfx="forward" title="Avançar" aria-label="Avançar"></button>
+              <button class="nav-btn" id="reload" data-sfx="reload" title="Recarregar (F5)" aria-label="Recarregar"></button>
+              <button class="nav-btn" id="home" data-sfx="nav" title="Início" aria-label="Início"></button>
+            </div>
+
+            <form class="address-form" id="address-form" autocomplete="off">
+              <div class="address" id="address-wrap">
+                <span class="address-mark" id="address-mark"></span>
+                <button
+                  type="button"
+                  class="engine-btn"
+                  id="engine-btn"
+                  data-sfx="open"
+                  title="Ferramenta de busca"
+                  aria-label="Ferramenta de busca"
+                  aria-haspopup="menu"
+                >
+                  <span id="engine-glyph"></span>
+                  <span id="engine-label">Resolute</span>
+                </button>
+                <input
+                  id="address"
+                  type="text"
+                  spellcheck="false"
+                  autocomplete="off"
+                  placeholder="Pesquise ou digite um endereço"
+                  aria-label="Barra de endereço"
+                />
+                <button type="button" class="star" id="star" data-sfx="bookmark" title="Favoritos" aria-label="Favoritos"></button>
+              </div>
+            </form>
+
+            <button class="tool-btn" id="ghost-btn" data-sfx="tabNew" title="Nova aba privada" aria-label="Nova aba privada"></button>
+            <button class="tool-btn" id="cmd-btn" data-sfx="palette" title="Menu de comandos (Ctrl K)" aria-label="Menu de comandos"></button>
+            <button class="tool-btn" id="library-btn" data-sfx="open" title="Favoritos e histórico" aria-label="Favoritos e histórico"></button>
+            <button class="tool-btn" id="tune-btn" data-sfx="open" title="Ajustes rápidos" aria-label="Ajustes rápidos"></button>
+            <button class="tool-btn" id="menu-btn" data-sfx="open" title="Menu do navegador" aria-label="Menu do navegador"></button>
+
+            <button class="account-pill" id="account-btn" data-sfx="open" title="Sua conta" aria-label="Conta">
+              <span class="account-avatar" id="account-avatar">RF</span>
+              <span class="account-caret" id="account-caret"></span>
+            </button>
+          </div>
+
+          <div class="view-slot" id="view-slot">
+            <main class="page" id="page"></main>
+          </div>
+
+          <div class="status" id="status">
+            <span class="status-dot rf-dot" id="status-dot"></span>
+            <span class="status-label" id="status-label">nova aba · resoluteflow</span>
+            <span class="status-right">
+              <span class="status-tabs" id="status-tabs">1 aba</span>
+              <span class="vrule"></span>
+              <button class="bar-btn" id="sound-btn" data-sfx="toggle" title="Sons da interface" aria-label="Sons da interface"></button>
+              <button class="bar-btn" id="fx-btn" data-sfx="toggle" title="Efeitos visuais" aria-label="Efeitos visuais"></button>
+              <span class="status-clock" id="status-clock">--:--</span>
+            </span>
+          </div>
+
+          <div class="suggest" id="suggest" hidden></div>
+          <div class="menu" id="menu" hidden></div>
+        </section>
+
+        <div class="toast" id="toast" hidden></div>
+      </main>
+    </div>
+
+    <script src="catalog.js"></script>
+    <script src="icons.js"></script>
+    <script src="sfx.js"></script>
+    <script src="fx.js"></script>
+    <script src="ui.js"></script>
+    <script src="store.js"></script>
+    <script src="tools.js"></script>
+    <script src="pages/inicio.js"></script>
+    <script src="pages/diretorio.js"></script>
+    <script src="pages/ferramentas.js"></script>
+    <script src="pages/biblioteca.js"></script>
+    <script src="pages/conta.js"></script>
+    <script src="pages/ajustes.js"></script>
+    <script src="pages/registro.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
