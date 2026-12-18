@@ -83,10 +83,11 @@ RF.store = (function () {
     return ENGINES[0];
   }
 
+  /* a pesquisa abre a busca do próprio navegador: o termo viaja num endereço
+     interno e a lista aparece na moldura, nunca na página de resultados do site */
   function searchUrl(query) {
     return (
-      RF.SITE +
-      "/?q=" +
+      "resoluteflow://busca?q=" +
       encodeURIComponent(String(query || "")) +
       "&fonte=" +
       encodeURIComponent(engine().id)

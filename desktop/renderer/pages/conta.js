@@ -259,7 +259,7 @@
 
       root.querySelectorAll("[data-site]").forEach(function (button) {
         button.addEventListener("click", function () {
-          ctx.newTab(RF.PERFIL);
+          ctx.newTab(RF.PERFIL + "?embed=1");
         });
       });
 

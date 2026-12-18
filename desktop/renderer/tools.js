@@ -447,7 +447,9 @@ RF.toolkit = (function () {
       },
       bind: function (root, ctx) {
         root.querySelector("[data-app]").addEventListener("click", function () {
-          ctx.newTab(RF.SITE + app.route);
+          /* a marca da janela embutida esconde a moldura do site: a aba mostra
+             só o app, dentro do navegador */
+          ctx.newTab(RF.SITE + app.route + "?embed=1");
         });
       },
     };

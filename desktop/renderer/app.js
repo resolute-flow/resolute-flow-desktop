@@ -15,6 +15,7 @@
   };
 
   var currentKey = null;
+  var currentQuery = "";
   var typing = false;
   var recorded = {};
   var suggestItems = [];
@@ -75,7 +76,19 @@
   function tabAddress(tab) {
     if (!tab) return "";
     /* a aba Início é a aba padrão, como no site: nada escrito na barra */
-    if (tab.kind === "internal") return pageKeyOf(tab) === "inicio" ? "" : RF.pageScheme(pageKeyOf(tab));
+    if (tab.kind === "internal") {
+      var key = pageKeyOf(tab);
+      if (key === "inicio") return "";
+      /* a busca mostra o termo na barra, como um endereço de verdade */
+      if (key === "busca" && tab.query) {
+        return (
+          "resoluteflow://busca?q=" +
+          encodeURIComponent(tab.query) +
+          (tab.fonte ? "&fonte=" + encodeURIComponent(tab.fonte) : "")
+        );
+      }
+      return RF.pageScheme(key);
+    }
     /* a marca da janela embutida não aparece na barra de endereço */
     return String(tab.url || "").replace(/([?&])embed=1&?/, "$1").replace(/[?&]$/, "");
   }
@@ -439,13 +452,18 @@
       return;
     }
 
-    var scroll = currentKey === key ? pageEl.scrollTop : 0;
+    var query = tab.query || "";
+    var scroll = currentKey === key && currentQuery === query ? pageEl.scrollTop : 0;
     pageEl.hidden = false;
+    /* a página sabe o que a aba pediu: a busca recebe o termo e a ferramenta */
+    ctx.query = query;
+    ctx.fonte = tab.fonte || "";
     pageEl.innerHTML = page.render(ctx);
     page.bind(pageEl, ctx);
     RF.ui.bindFavicons(pageEl);
     pageEl.scrollTop = keepScroll ? scroll : 0;
     currentKey = key;
+    currentQuery = query;
   }
 
   /* ── a área reservada ao Chromium: medida e informada ──────────────── */
@@ -698,6 +716,12 @@
         syncEngine();
         RF.sfx("toggle");
         hideMenu();
+
+        /* na busca, trocar a ferramenta refaz a pesquisa com a nova */
+        var tab = activeTab();
+        if (tab && pageKeyOf(tab) === "busca" && tab.query) {
+          bridge.go("resoluteflow://busca?q=" + encodeURIComponent(tab.query) + "&fonte=" + id);
+        }
       });
     });
   }
@@ -705,7 +729,9 @@
   function runMenuAction(action) {
     var tab = activeTab();
     if (action === "newtab") bridge.newTab("");
-    else if (action === "site") bridge.go(RF.SITE);
+    /* o site do ResoluteFlow abre no navegador do sistema: aqui dentro a aba
+       mostraria a moldura do site por cima da moldura do navegador */
+    else if (action === "site") bridge.openExternal(RF.SITE);
     else if (action === "devtools" && bridge.devtools) bridge.devtools();
     else if (action === "close" && tab) bridge.closeTab(tab.id);
     else if (action) bridge.goPage(action);

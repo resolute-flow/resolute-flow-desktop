@@ -1420,3 +1420,122 @@ button.row:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* ── busca ──────────────────────────────────────────────────────────────────
+   A lista de resultados desenhada aqui dentro, com a mesma densidade das
+   outras páginas: um cartão por resultado, host em letra monoespaçada. */
+
+.busca-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.busca-form .input {
+  flex: 1;
+}
+
+.busca-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.busca-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid hsl(var(--hairline));
+  border-radius: 12px;
+  background: hsl(0 0% 100% / 0.02);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.busca-result:hover {
+  border-color: hsl(var(--primary) / 0.45);
+  background: hsl(var(--primary) / 0.06);
+}
+.busca-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.busca-body b {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+}
+.busca-host {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: hsl(var(--text-3));
+}
+.busca-body p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: hsl(var(--text-2));
+}
+
+.busca-answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid hsl(var(--primary) / 0.28);
+  border-radius: 14px;
+  background: linear-gradient(150deg, hsl(var(--primary) / 0.1), hsl(0 0% 100% / 0.02));
+}
+.busca-answer b {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-heading);
+  font-size: 15px;
+}
+.busca-answer p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: hsl(var(--text-2));
+}
+.busca-thumb {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.busca-calc {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid hsl(var(--hairline));
+  border-radius: 12px;
+  background: hsl(var(--panel));
+}
+.busca-calc b {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  color: hsl(var(--primary));
+}
+
+@media (max-width: 720px) {
+  .busca-answer {
+    flex-direction: column;
+  }
+  .busca-thumb {
+    width: 100%;
+    height: 160px;
+  }
+}

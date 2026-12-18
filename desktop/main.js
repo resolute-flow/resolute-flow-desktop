@@ -29,6 +29,7 @@ const APP_ICON =
    próprio, dentro de renderer/pages. */
 const INTERNAL = {
   inicio: true,
+  busca: true,
   diretorio: true,
   ferramentas: true,
   historico: true,
@@ -50,6 +51,9 @@ const INTERNAL_ALIASES = {
   newtab: "inicio",
   home: "inicio",
   inicio: "inicio",
+  busca: "busca",
+  search: "busca",
+  pesquisar: "busca",
   diretorio: "diretorio",
   sites: "diretorio",
   ferramentas: "ferramentas",
@@ -174,6 +178,8 @@ function emit() {
       id: tab.id,
       kind: entry.kind,
       page: entry.kind === "internal" ? entry.page : "",
+      query: entry.kind === "internal" ? entry.query || "" : "",
+      fonte: entry.kind === "internal" ? entry.fonte || "" : "",
       title: entry.kind === "web" ? tab.title || "Carregando…" : "",
       url: entry.kind === "web" ? tab.url || entry.url : "",
       favicon: tab.favicon || "",
@@ -265,18 +271,37 @@ function internalKey(value) {
   return INTERNAL_ALIASES[slug] || "";
 }
 
+/* o endereço interno carrega o termo da busca: resoluteflow://busca?q=…&fonte=… */
+function internalEntry(value) {
+  const page = internalKey(value);
+  if (!page) return null;
+
+  const read = (key) => {
+    const match = new RegExp(`[?&]${key}=([^&#]*)`, "i").exec(String(value));
+    if (!match) return "";
+    try {
+      return decodeURIComponent(match[1].replace(/\+/g, " "));
+    } catch {
+      return "";
+    }
+  };
+
+  return { kind: "internal", page, query: read("q"), fonte: read("fonte") };
+}
+
 function resolveInput(raw) {
   const value = String(raw || "").trim();
   if (!value) return null;
-  if (internalKey(value)) return { kind: "internal", page: internalKey(value) };
+  const internal = internalEntry(value);
+  if (internal) return internal;
   if (/^https?:\/\//i.test(value)) return { kind: "web", url: value };
   if (/^localhost(:\d+)?(\/|$)/i.test(value) || /^127\.0\.0\.1(:\d+)?(\/|$)/i.test(value)) {
     return { kind: "web", url: `http://${value}` };
   }
   const looksLikeHost = !/\s/.test(value) && /^[^\s/]+\.[a-z]{2,}(:\d+)?([/?#]|$)/i.test(value);
   if (looksLikeHost) return { kind: "web", url: `https://${value}` };
-  /* o que não é endereço é pesquisa: ela abre a busca própria do navegador */
-  return { kind: "web", url: `${SITE}/?q=${encodeURIComponent(value)}&fonte=resolute` };
+  /* o que não é endereço é pesquisa: abre a busca do próprio navegador */
+  return { kind: "internal", page: "busca", query: value, fonte: "" };
 }
 
 /* ── conta do site ────────────────────────────────────────────────────────
@@ -985,7 +1010,8 @@ function buildMenu() {
           { label: "Atalhos do teclado", click: () => goPage("atalhos") },
           { type: "separator" },
           { label: "Entrar na minha conta", click: () => goPage("conta") },
-          { label: "Abrir o site do ResoluteFlow", click: () => navigateActive({ kind: "web", url: SITE }) },
+          /* o site abre no navegador do sistema, não numa aba do app */
+          { label: "Abrir o site do ResoluteFlow", click: () => shell.openExternal(SITE) },
           { type: "separator" },
           {
             label: "Ferramentas do desenvolvedor",

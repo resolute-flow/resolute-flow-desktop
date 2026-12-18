@@ -295,6 +295,18 @@ public class MainActivity extends Activity {
         });
     }
 
+    /* a resposta de uma chamada às rotas do site, no formato que a moldura lê */
+    private JSONObject apiReply(int status, JSONObject body) {
+        JSONObject out = new JSONObject();
+        try {
+            out.put("status", status);
+            out.put("body", body == null ? JSONObject.NULL : body);
+        } catch (Exception ignored) {
+            /* nada a fazer */
+        }
+        return out;
+    }
+
     private JSONObject failure(String message) {
         JSONObject out = new JSONObject();
         try {
@@ -495,6 +507,41 @@ public class MainActivity extends Activity {
                     return;
                 }
                 answer(failure("Não foi possível atualizar agora."));
+            });
+        }
+
+        /* uma chamada às rotas do site pedida pela moldura — a busca, o perfil e
+           os painéis leem por aqui, sem abrir página nenhuma. Só caminhos /api
+           do próprio site passam. */
+        @JavascriptInterface
+        public void api(String json) {
+            net.execute(() -> {
+                String path = "";
+                String method = "GET";
+                String token = "";
+                String body = null;
+
+                try {
+                    JSONObject parsed = new JSONObject(json);
+                    path = parsed.optString("path", "");
+                    method = parsed.optString("method", "GET").toUpperCase();
+                    token = parsed.optString("token", "");
+                    if (parsed.has("body") && !parsed.isNull("body")) {
+                        JSONObject object = parsed.optJSONObject("body");
+                        body = object != null ? object.toString() : null;
+                    }
+                } catch (Exception error) {
+                    answer(apiReply(0, null));
+                    return;
+                }
+
+                if (!path.startsWith("/api/") || path.contains(" ")) {
+                    answer(apiReply(0, null));
+                    return;
+                }
+
+                Reply reply = send(SITE + path, method, body, token);
+                answer(apiReply(reply.status, reply.body));
             });
         }
     }

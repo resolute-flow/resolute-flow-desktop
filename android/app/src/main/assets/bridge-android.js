@@ -6,7 +6,7 @@
    própria moldura. Nenhuma página do app é buscada na web. */
 (function () {
   var SITE = "https://resoluteflow.base44.app";
-  var VERSION = "1.6.1";
+  var VERSION = "1.6.2";
 
   /* painéis que só o site sabe desenhar (admin e Owner): abrem a página real */
   var SITE_PAGES = {
@@ -28,6 +28,9 @@
     newtab: "inicio",
     home: "inicio",
     inicio: "inicio",
+    busca: "busca",
+    search: "busca",
+    pesquisar: "busca",
     diretorio: "diretorio",
     sites: "diretorio",
     ferramentas: "ferramentas",
@@ -164,13 +167,20 @@
     return tab ? tab.entries[tab.pos] : null;
   }
 
-  function searchUrl(value) {
+  /* o termo de uma busca viaja no próprio endereço interno */
+  function readParam(value, key) {
+    var match = new RegExp("[?&]" + key + "=([^&#]*)", "i").exec(String(value || ""));
+    if (!match) return "";
     try {
-      if (window.RF && RF.store && RF.store.searchUrl) return RF.store.searchUrl(value);
+      return decodeURIComponent(match[1].replace(/\+/g, " "));
     } catch (error) {
-      /* sem a loja carregada: usa o endereço do site */
+      return "";
     }
-    return SITE + "/?q=" + encodeURIComponent(value);
+  }
+
+  /* o que não é endereço é pesquisa, e a pesquisa é uma página do app */
+  function searchEntry(value) {
+    return { kind: "internal", page: "busca", query: String(value || "").trim(), fonte: "" };
   }
 
   /* o que cada endereço digitado quer dizer */
@@ -180,23 +190,25 @@
 
     var internal = /^(?:resoluteflow|rf):\/\/(.*)$/i.exec(value);
     if (internal) {
-      var slug = internal[1].replace(/\/+$/, "").toLowerCase();
+      var slug = internal[1].replace(/\/+$/, "").split(/[/?#]/)[0].toLowerCase();
       if (SITE_PAGES[slug]) return { kind: "web", url: sitePageUrl(slug) };
       var key = ALIASES[slug];
-      if (key) return { kind: "internal", page: key };
-      return { kind: "web", url: searchUrl(value) };
+      if (key) {
+        return { kind: "internal", page: key, query: readParam(value, "q"), fonte: readParam(value, "fonte") };
+      }
+      return searchEntry(value);
     }
 
-    /* endereços .Resolute abrem o site publicado neste navegador */
+    /* endereços .Resolute abrem o site publicado neste navegador, só o conteúdo */
     var published = /^(?:https?:\/\/)?(?:www\.)?([a-z0-9][a-z0-9-]{1,23})\.resolute\.?(?:[/?#].*)?$/i.exec(value);
-    if (published) return { kind: "web", url: SITE + "/sites/" + published[1].toLowerCase() };
+    if (published) return { kind: "web", url: SITE + "/sites/" + published[1].toLowerCase() + "?embed=1" };
 
     if (/^https?:\/\//i.test(value)) return { kind: "web", url: value };
 
     var looksHost = !/\s/.test(value) && /^[^\s/]+\.[a-z]{2,}(?:[/:?#].*)?$/i.test(value);
     if (looksHost) return { kind: "web", url: "https://" + value };
 
-    return { kind: "web", url: searchUrl(value) };
+    return searchEntry(value);
   }
 
   /* a aba como o app de PC espera receber */
@@ -222,6 +234,8 @@
 
     out.kind = "internal";
     out.page = entry.page || "inicio";
+    out.query = entry.query || "";
+    out.fonte = entry.fonte || "";
     return out;
   }
 
@@ -457,6 +471,19 @@
     accountLogout: function () {
       saveAccount(null);
       emit();
+    },
+
+    /* as rotas do site chamadas pelo lado nativo: a busca e as páginas internas
+       leem e gravam por aqui, sem abrir página nenhuma */
+    api: function (path) {
+      return ask(
+        "api",
+        JSON.stringify({
+          path: String(path || ""),
+          method: "GET",
+          token: account && account.access_token ? account.access_token : "",
+        })
+      );
     },
 
     reveal: function () {},

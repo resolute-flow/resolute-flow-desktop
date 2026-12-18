@@ -11,6 +11,7 @@
 
   RF.pageKeys = [
     "inicio",
+    "busca",
     "diretorio",
     "ferramentas",
     "historico",
