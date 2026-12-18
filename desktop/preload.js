@@ -96,6 +96,13 @@ contextBridge.exposeInMainWorld("rf", {
   accountLogout() {
     ipcRenderer.send("rf:account-logout");
   },
+  /* dados da conta: a moldura pede, o processo principal busca no site */
+  api(path, options) {
+    return ipcRenderer.invoke("rf:api", String(path || ""), options || {});
+  },
+  preview(html) {
+    ipcRenderer.send("rf:preview", String(html || ""));
+  },
   reveal(filePath) {
     ipcRenderer.send("rf:reveal", String(filePath || ""));
   },

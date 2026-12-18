@@ -160,6 +160,15 @@
     accountLogout: function () {
       if (bridge.accountLogout) bridge.accountLogout();
     },
+    /* as páginas buscam os dados da conta no site, pelo processo principal:
+       o token nunca chega ao desenho da janela */
+    api: function (path, options) {
+      if (bridge.api) return bridge.api(path, options);
+      return Promise.resolve({ status: 0, body: null });
+    },
+    preview: function (html) {
+      if (bridge.preview) bridge.preview(html);
+    },
     focusAddress: focusAddress,
     openMenu: function () {
       showMenu();

@@ -1307,3 +1307,116 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ── peças das páginas de conta, ID, painéis e editor ────────────────────────
+   Duas colunas no topo, formulários em grade, a lista de arquivos e a bancada
+   de código do editor .Resolute. */
+.grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.form-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.form-grid.two {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+button.row {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.row:hover {
+  background: hsl(0 0% 100% / 0.03);
+}
+
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 280px;
+  overflow: auto;
+}
+
+.tree-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: hsl(var(--text-2));
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tree-item span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tree-item:hover {
+  background: hsl(0 0% 100% / 0.03);
+  color: hsl(var(--foreground));
+}
+
+.tree-item.on {
+  border-color: hsl(var(--primary) / 0.4);
+  background: hsl(var(--primary) / 0.08);
+  color: hsl(var(--primary));
+}
+
+.code {
+  width: 100%;
+  min-height: 340px;
+  padding: 12px;
+  resize: vertical;
+  border: 1px solid hsl(var(--hairline));
+  border-radius: 12px;
+  background: hsl(var(--field));
+  color: hsl(var(--foreground));
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  outline: none;
+}
+
+.code:focus {
+  border-color: hsl(var(--primary) / 0.5);
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .grid-2,
+  .editor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .form-grid.two {
+    grid-template-columns: 1fr;
+  }
+}

@@ -10,15 +10,9 @@ RF.RELEASE = "https://github.com/resolute-flow/resolute-flow-desktop/releases/la
 RF.RELEASE_EXE = RF.RELEASE + "/download/ResoluteFlow.exe";
 RF.AUTHORIZE = RF.SITE + "/id/autorizar?domain=" + RF.DOMAIN + "&state=desktop";
 
-/* os painéis que só o site desenha: a aba abre a página real, com a sessão do site */
-RF.sitePages = {
-  perfil: "/perfil",
-  id: "/id",
-  editor: "/editor",
-  atalhos: "/atalhos",
-  admin: "/admin",
-  owner: "/owner",
-};
+/* todas as páginas do navegador são código próprio: nenhuma aba abre a página
+   do site. O mapa fica vazio porque a moldura ainda o consulta. */
+RF.sitePages = {};
 
 RF.store = (function () {
   var KEYS = { history: "rf.history", favorites: "rf.favorites", settings: "rf.settings" };

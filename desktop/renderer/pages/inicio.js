@@ -183,7 +183,7 @@
         '<div class="stack">' +
         RF.ui.sec("favoritos", favoritesBody, link("ver todos", "favoritos")) +
         RF.ui.sec("ferramentas rápidas · " + RF.tools.length, toolsBody, link("abrir todas", "ferramentas")) +
-        '<button class="editor-card" data-site="' + RF.SITE + '/editor">' +
+        '<button class="editor-card" data-go="editor">' +
         '<span class="top">' +
         '<span class="ic">' + RF.icon("pen", 15) + "</span>" +
         '<span class="kicker">editor .Resolute</span>' +

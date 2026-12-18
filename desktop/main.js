@@ -24,7 +24,9 @@ const APP_ICON =
     fs.existsSync(file)
   ) || undefined;
 
-/* páginas internas: o que pode ser aberto por resoluteflow://<slug> */
+/* Páginas internas: tudo o que pode ser aberto por resoluteflow://<slug>.
+   Nenhuma delas abre a página do site — cada uma é desenhada em código
+   próprio, dentro de renderer/pages. */
 const INTERNAL = {
   inicio: true,
   diretorio: true,
@@ -35,20 +37,13 @@ const INTERNAL = {
   conta: true,
   configuracoes: true,
   sobre: true,
+  perfil: true,
+  id: true,
+  editor: true,
+  atalhos: true,
+  admin: true,
+  owner: true,
 };
-/* Painéis que só o site sabe desenhar (admin e Owner): a aba abre a página real
-   do site, com a sessão do site, em vez de uma cópia que envelhece aqui. */
-const SITE_PAGES = {
-  perfil: "/perfil",
-  id: "/id",
-  editor: "/editor",
-  atalhos: "/atalhos",
-  admin: "/admin",
-  owner: "/owner",
-};
-/* a página do site abre sozinha na aba (?embed=1): a moldura do app já está em
-   volta, e a do site por cima deixava a janela quebrada */
-const sitePageUrl = (key) => (SITE_PAGES[key] ? `${SITE}${SITE_PAGES[key]}?embed=1` : "");
 
 const INTERNAL_ALIASES = {
   "nova-aba": "inicio",
@@ -70,6 +65,16 @@ const INTERNAL_ALIASES = {
   settings: "configuracoes",
   sobre: "sobre",
   about: "sobre",
+  perfil: "perfil",
+  profile: "perfil",
+  id: "id",
+  "resolute-id": "id",
+  editor: "editor",
+  sites: "editor",
+  atalhos: "atalhos",
+  shortcuts: "atalhos",
+  admin: "admin",
+  owner: "owner",
 };
 
 /* O app não pode morrer calado: qualquer falha fica anotada num arquivo e
@@ -260,18 +265,10 @@ function internalKey(value) {
   return INTERNAL_ALIASES[slug] || "";
 }
 
-function sitePageKey(value) {
-  const match = /^(?:resoluteflow|rf):\/\/(.*)$/i.exec(String(value || "").trim());
-  if (!match) return "";
-  const slug = match[1].replace(/\/+$/, "").split(/[/?#]/)[0].toLowerCase();
-  return SITE_PAGES[slug] ? slug : "";
-}
-
 function resolveInput(raw) {
   const value = String(raw || "").trim();
   if (!value) return null;
   if (internalKey(value)) return { kind: "internal", page: internalKey(value) };
-  if (sitePageKey(value)) return { kind: "web", url: sitePageUrl(sitePageKey(value)) };
   if (/^https?:\/\//i.test(value)) return { kind: "web", url: value };
   if (/^localhost(:\d+)?(\/|$)/i.test(value) || /^127\.0\.0\.1(:\d+)?(\/|$)/i.test(value)) {
     return { kind: "web", url: `http://${value}` };
@@ -792,18 +789,6 @@ function navigateActive(entry) {
 }
 
 function goPage(key) {
-  const panel = sitePageUrl(key);
-  if (panel) {
-    const tab = activeTab();
-    const entry = tab ? entryOf(tab) : null;
-    if (entry && entry.kind === "web" && entry.url === panel) {
-      emit();
-      return;
-    }
-    navigateActive({ kind: "web", url: panel });
-    return;
-  }
-
   if (!INTERNAL[key]) return;
   const tab = activeTab();
   if (!tab) return;
@@ -1144,6 +1129,70 @@ ipcMain.handle("rf:account-profile", (_event, patch) => saveProfileAccount(patch
 ipcMain.handle("rf:account-sync", () => syncFromSite());
 ipcMain.on("rf:account-refresh", () => refreshAccount());
 ipcMain.on("rf:account-logout", () => logoutAccount());
+
+/* as páginas internas leem e gravam os dados da conta por aqui: só caminhos
+   /api do próprio site, sempre com o token guardado no processo principal */
+ipcMain.handle("rf:api", async (_event, path, options) => {
+  const clean = String(path || "");
+  if (!/^\/api\/[a-z0-9/_-]*(\?[^\s]*)?$/i.test(clean)) return { status: 0, body: null };
+  if (!account || !account.access_token) return { status: 401, body: { error: "not_signed_in" } };
+
+  try {
+    const result = await requestJson(`${SITE}${clean}`, {
+      method: (options && options.method) || "GET",
+      headers: { authorization: `Bearer ${account.access_token}` },
+      body: options && options.body ? options.body : null,
+    });
+
+    if (result.status === 401) {
+      account = null;
+      saveAccount(null);
+      emit();
+    }
+    return result;
+  } catch (error) {
+    logLine("api", error);
+    return { status: 0, body: null };
+  }
+});
+
+/* a prévia de um site .Resolute abre numa janela própria, com o documento
+   montado pelo editor — sem as travas da moldura */
+let previewWin = null;
+
+function openPreview(html) {
+  const body = String(html || "");
+  if (!body) return;
+  if (body.length > 1_500_000) {
+    sendToast("A prévia é grande demais");
+    return;
+  }
+
+  const url = "data:text/html;charset=utf-8," + encodeURIComponent(body);
+
+  if (previewWin && !previewWin.isDestroyed()) {
+    previewWin.loadURL(url).catch((error) => logLine("preview", error));
+    previewWin.focus();
+    return;
+  }
+
+  previewWin = new BrowserWindow({
+    width: 1020,
+    height: 740,
+    title: "Pré-visualização — ResoluteFlow",
+    icon: APP_ICON,
+    backgroundColor: "#ffffff",
+    autoHideMenuBar: true,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+
+  previewWin.loadURL(url).catch((error) => logLine("preview", error));
+  previewWin.on("closed", () => {
+    previewWin = null;
+  });
+}
+
+ipcMain.on("rf:preview", (_event, html) => openPreview(html));
 
 /* downloads */
 ipcMain.on("rf:reveal", (_event, filePath) => {

@@ -20,21 +20,24 @@ jobs:
 
       - name: Le a versao do app
         id: versao
+        working-directory: desktop
         shell: bash
         run: |
           VERSAO=$(node -p "require('./package.json').version")
           echo "valor=$VERSAO" >> "$GITHUB_OUTPUT"
 
       - name: Instala dependencias
-        run: npm install
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
 
       - name: Gera o app portatil
+        working-directory: desktop
         run: npx electron-builder --win --publish never
 
       - uses: actions/upload-artifact@v4
         with:
           name: ResoluteFlow-${{ steps.versao.outputs.valor }}
-          path: dist/*.exe
+          path: desktop/dist/*.exe
           if-no-files-found: ignore
 
       - name: Publica o download
@@ -43,5 +46,5 @@ jobs:
           tag_name: v${{ steps.versao.outputs.valor }}
           name: ResoluteFlow ${{ steps.versao.outputs.valor }}
           body: "O site inteiro dentro do app: moldura, nova aba, diretorio, ferramentas, historico, favoritos e configuracoes escritos em codigo proprio. Cada site aberto roda em um processo do Chromium."
-          files: dist/*.exe
+          files: desktop/dist/*.exe
           fail_on_unmatched_files: true

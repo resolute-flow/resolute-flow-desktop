@@ -1,0 +1,43 @@
+# Cole este arquivo no repositório, em: .github/workflows/desktop-exe.yml
+# (o app do Base44 não tem permissão de criar arquivos de workflow sozinho)
+#
+# Ele gera o ResoluteFlow.exe em um Windows de verdade e publica em Releases.
+# Depois de rodar uma vez, o download fica em:
+#   https://github.com/<usuario>/<repositorio>/releases/download/desktop/ResoluteFlow.exe
+
+name: ResoluteFlow para PC
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar as ferramentas do app de PC
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Gerar o ResoluteFlow.exe
+        working-directory: desktop
+        run: npx electron-builder --win portable --publish never
+
+      - name: Publicar o arquivo para download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop
+          name: ResoluteFlow para PC
+          body: Arquivo único para Windows. Baixe, dê dois cliques e o navegador abre.
+          files: desktop/dist/ResoluteFlow.exe
+          fail_on_unmatched_files: true

@@ -1,0 +1,30 @@
+appId: flow.resolute.browser
+productName: ResoluteFlow
+copyright: ResoluteFlow
+
+files:
+  - main.js
+  - preload.js
+  - renderer/**
+
+directories:
+  output: dist
+  buildResources: build
+
+win:
+  target:
+    - target: portable
+      arch: [x64]
+  icon: build/icon.png
+  publisherName: ResoluteFlow
+  artifactName: ResoluteFlow.exe
+
+mac:
+  target: dmg
+  category: public.app-category.productivity
+  icon: build/icon.png
+
+linux:
+  target: AppImage
+  category: Network
+  icon: build/icon.png

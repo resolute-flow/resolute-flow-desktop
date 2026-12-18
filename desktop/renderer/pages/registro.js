@@ -17,6 +17,12 @@
     "favoritos",
     "downloads",
     "conta",
+    "perfil",
+    "id",
+    "editor",
+    "atalhos",
+    "admin",
+    "owner",
     "configuracoes",
     "sobre",
   ];
