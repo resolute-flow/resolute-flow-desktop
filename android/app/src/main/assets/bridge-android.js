@@ -6,22 +6,7 @@
    própria moldura. Nenhuma página do app é buscada na web. */
 (function () {
   var SITE = "https://resoluteflow.base44.app";
-  var VERSION = "1.6.2";
-
-  /* painéis que só o site sabe desenhar (admin e Owner): abrem a página real */
-  var SITE_PAGES = {
-    perfil: "/perfil",
-    id: "/id",
-    editor: "/editor",
-    atalhos: "/atalhos",
-    admin: "/admin",
-    owner: "/owner",
-  };
-
-  /* a página abre sozinha na aba (?embed=1): a moldura do app já está em volta */
-  function sitePageUrl(slug) {
-    return SITE + SITE_PAGES[slug] + "?embed=1";
-  }
+  var VERSION = "1.6.3";
 
   var ALIASES = {
     "nova-aba": "inicio",
@@ -46,6 +31,17 @@
     settings: "configuracoes",
     sobre: "sobre",
     about: "sobre",
+    /* os painéis que antes abriam a página do site agora são páginas internas,
+       as mesmas do app de PC */
+    perfil: "perfil",
+    profile: "perfil",
+    id: "id",
+    "resolute-id": "id",
+    editor: "editor",
+    atalhos: "atalhos",
+    shortcuts: "atalhos",
+    admin: "admin",
+    owner: "owner",
   };
 
   var host = window.RFAndroid || null;
@@ -138,14 +134,18 @@
     }
   }
 
-  /* uma pergunta por vez ao lado nativo; a resposta volta em RFAndroidAccount */
-  function ask(method, payload) {
+  /* uma pergunta por vez ao lado nativo; a resposta volta em RFAndroidAccount.
+     As rotas do site devolvem status e corpo, como no app de PC: o formato é
+     moldado aqui antes de chegar à página. */
+  function ask(method, payload, shape) {
     return new Promise(function (resolve) {
       if (!host || typeof host[method] !== "function") {
-        resolve({ ok: false, error: "Este app não consegue falar com o site." });
+        resolve(shape ? shape({ status: 0 }) : { ok: false, error: "Este app não consegue falar com o site." });
         return;
       }
-      accountWaiters.push(resolve);
+      accountWaiters.push(function (reply) {
+        resolve(shape ? shape(reply || {}) : reply);
+      });
       try {
         host[method](payload);
       } catch (error) {
@@ -191,7 +191,6 @@
     var internal = /^(?:resoluteflow|rf):\/\/(.*)$/i.exec(value);
     if (internal) {
       var slug = internal[1].replace(/\/+$/, "").split(/[/?#]/)[0].toLowerCase();
-      if (SITE_PAGES[slug]) return { kind: "web", url: sitePageUrl(slug) };
       var key = ALIASES[slug];
       if (key) {
         return { kind: "internal", page: key, query: readParam(value, "q"), fonte: readParam(value, "fonte") };
@@ -381,11 +380,6 @@
 
     goPage: function (key) {
       var slug = String(key || "").toLowerCase();
-      if (SITE_PAGES[slug]) {
-        pushEntry({ kind: "web", url: sitePageUrl(slug) });
-        return;
-      }
-
       var page = ALIASES[slug];
       if (!page) return;
 
@@ -475,14 +469,19 @@
 
     /* as rotas do site chamadas pelo lado nativo: a busca e as páginas internas
        leem e gravam por aqui, sem abrir página nenhuma */
-    api: function (path) {
+    api: function (path, options) {
+      var opts = options || {};
       return ask(
         "api",
         JSON.stringify({
           path: String(path || ""),
-          method: "GET",
+          method: String(opts.method || "GET").toUpperCase(),
+          body: opts.body || null,
           token: account && account.access_token ? account.access_token : "",
-        })
+        }),
+        function (reply) {
+          return { status: reply.status || 0, body: reply.body || null };
+        }
       );
     },
 
@@ -512,7 +511,7 @@
       emit();
     }
 
-    settle({ ok: Boolean(payload.ok), error: payload.error || "" });
+    settle(payload);
   };
 
   /* ── o que a WebView do site conta de volta ─────────────────────────────── */

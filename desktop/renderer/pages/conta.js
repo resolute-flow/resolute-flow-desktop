@@ -257,9 +257,11 @@
         });
       }
 
+      /* criar conta é no site, e no navegador de fora: aqui dentro a página
+         do site ficaria dentro da moldura do app */
       root.querySelectorAll("[data-site]").forEach(function (button) {
         button.addEventListener("click", function () {
-          ctx.newTab(RF.PERFIL + "?embed=1");
+          ctx.external(RF.PERFIL);
         });
       });
 
