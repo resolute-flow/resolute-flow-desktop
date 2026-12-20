@@ -632,9 +632,29 @@ function trackDownloads() {
 
 /* ── abas ───────────────────────────────────────────────────────────────── */
 
+/* Uma página do próprio site aberta numa aba traria a moldura do site por cima
+   da moldura do app: trilho, abas, barra de endereço e barra de status. O
+   ?embed=1 já evita isso; esta folha garante o mesmo resultado quando a marca
+   se perde ou quando o site publicado ainda é antigo. Só as barras do site
+   usam esta classe — o conteúdo da página nunca é tocado. */
+const EMBED_CSS = ".rf-no-print{display:none!important}";
+
+function hideSiteChrome(contents) {
+  try {
+    const host = new URL(contents.getURL()).host.replace(/^www\./, "");
+    if (host !== DOMAIN) return;
+    contents.insertCSS(EMBED_CSS);
+  } catch (error) {
+    /* página ainda sem endereço: nada a esconder */
+  }
+}
+
 function wireTab(tab) {
   const contents = tab.view.webContents;
   contents.setUserAgent(USER_AGENT);
+
+  contents.on("dom-ready", () => hideSiteChrome(contents));
+  contents.on("did-finish-load", () => hideSiteChrome(contents));
 
   contents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) createTab({ kind: "web", url });
